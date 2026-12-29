@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1536" height="960" viewBox="0 0 1536 960">
+<defs>
+<g id="shape" fill-rule="evenodd"><path d="M22.106 5.68L12.5.135a.998.998 0 00-.998 0L1.893 5.68a.84.84 0 00-.419.726v11.186c0 .3.16.577.42.727l9.607 5.547a.999.999 0 00.998 0l9.608-5.547a.84.84 0 00.42-.727V6.407a.84.84 0 00-.42-.726zm-.603 1.176L12.228 22.92c-.063.108-.228.064-.228-.061V12.34a.59.59 0 00-.295-.51l-9.11-5.26c-.107-.062-.063-.228.062-.228h18.55c.264 0 .428.286.296.514z"/></g>
+<filter id="shadow" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="4.75"/></filter>
+<linearGradient id="enamel" x1="0" x2=".24" y1="0" y2="1"><stop stop-color="#353a48"/><stop offset=".62" stop-color="#181c28"/></linearGradient>
+</defs>
+<g opacity=".21" transform="translate(2 4)" filter="url(#shadow)"><use xlink:href="#shape" fill="#100e26" transform="matrix(14.80798 -2.87838 1.75743 14.80428 531.43157 316.57820)"/></g>
+<use xlink:href="#shape" fill="#080915" transform="matrix(14.80798 -2.87838 1.75743 14.80428 531.43157 316.57820)"/>
+<use xlink:href="#shape" fill="#080915" transform="matrix(14.80798 -2.87838 1.75743 14.80428 530.65449 315.91109)"/>
+<use xlink:href="#shape" fill="#080915" transform="matrix(14.80798 -2.87838 1.75743 14.80428 529.87741 315.24398)"/>
+<use xlink:href="#shape" fill="#080915" transform="matrix(14.80798 -2.87838 1.75743 14.80428 529.10034 314.57687)"/>
+<use xlink:href="#shape" fill="#080915" transform="matrix(14.80798 -2.87838 1.75743 14.80428 528.32326 313.90975)"/>
+<use xlink:href="#shape" fill="url(#enamel)" transform="matrix(14.80798 -2.87838 1.75743 14.80428 527.54618 313.24264)"/>
+</svg>

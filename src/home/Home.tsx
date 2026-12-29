@@ -3,7 +3,7 @@ import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { categories } from '../catalog.ts'
 import type { Offer } from '../catalog.ts'
-import { activation, categoryIcon, detailFor, objectIcon, subscriptions } from './selection.ts'
+import { activation, categoryIcon, detailFor, objectIcon, subscriptions, topicsFor } from './selection.ts'
 
 const symbols = {
   heart: (
@@ -126,15 +126,15 @@ function Masthead() {
 function Card({ item, priority }: { item: Offer; priority: boolean }) {
   const { name, validity, delivery, id } = item
   const details = detailFor(item)
-  const artwork = '/home/original/' + item.artwork
+  const artwork = '/home/enamel/' + item.artwork
   return (
-    <li className="offer" data-offer={item.id} data-category={item.category}>
+    <li className="offer" data-offer={item.id} data-category={item.category} data-topics={topicsFor(item).join('|')}>
       <div className="picture">
         <img
           src={item.cover || artwork + '.webp'}
           alt=""
-          width="1250"
-          height="915"
+          width="1536"
+          height="960"
           loading={priority ? 'eager' : 'lazy'}
         />
         {!item.cover && (
@@ -142,8 +142,8 @@ function Card({ item, priority }: { item: Offer; priority: boolean }) {
             className="inlay"
             src={artwork + '.svg'}
             alt=""
-            width="1250"
-            height="915"
+            width="1536"
+            height="960"
             loading={priority ? 'eager' : 'lazy'}
           />
         )}
@@ -300,6 +300,7 @@ function Storefront() {
       <Masthead />
       <main className="wrap">
         <div className="heading">
+          <button className="bag-back" hidden aria-label="Back to browsing"><Icon name="back" /></button>
           <h1 id="catalog-title">Subscriptions</h1>
           <Ordering />
         </div>
@@ -319,10 +320,7 @@ function Storefront() {
       <footer>
         <div className="wrap foot">
           <Wordmark />
-          <div className="note">
-            <p>Sample prices cover the full period shown.</p>
-            <p>Ordering isn’t open yet.</p>
-          </div>
+          <p className="note">USDT prices cover the full period shown.</p>
         </div>
       </footer>
       <ProductSheet />

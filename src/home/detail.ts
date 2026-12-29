@@ -9,6 +9,8 @@ const keycap = stage.querySelector<HTMLElement>('.keycap')!
 const catalogTitle = document.title
 const triggers = new Map<string, HTMLButtonElement>()
 let current: HTMLButtonElement | undefined
+let visitBagOnClose = false
+let openedFromLink = false
 
 function image(src: string) {
   const art = new Image()
@@ -31,13 +33,19 @@ function showArt(button: HTMLButtonElement) {
 
 function populate(button: HTMLButtonElement) {
   const product: ProductDetail = JSON.parse(button.dataset.details!)
+  // Show the route the shopper used, alongside the main category for shared offers.
+  const context = Array.from(categories).find(btn => btn.dataset.topic === topic)
+  const use = product.uses?.[topic as keyof ProductDetail['uses']]
+  const category = use ? topic + ' · ' + product.category : product.category
+  if (use) product.description = use
   document.title = product.name + ' · Forma by Satyam'
   for (const node of sheet.querySelectorAll<HTMLElement>('[data-value]')) {
-    const value = product[node.dataset.value as keyof ProductDetail]
+    const key = node.dataset.value as keyof ProductDetail
+    const value = key === 'category' ? category : product[key]
     if (typeof value === 'string') node.textContent = value
   }
   const icons: Record<string, string> = {
-    category: product.categoryIcon,
+    category: use && context ? context.querySelector('img')!.getAttribute('src')! : product.categoryIcon,
     activation: product.deliveryIcon,
   }
   for (const node of sheet.querySelectorAll<HTMLElement>('[data-art]')) {
@@ -70,6 +78,7 @@ function resetMotion() {
 function present(button: HTMLButtonElement) {
   if (current === button && !sheet.classList.contains('leaving')) return
   current = button
+  visitBagOnClose = false
   resetMotion()
   populate(button)
   if (!sheet.open) {
@@ -87,6 +96,8 @@ function present(button: HTMLButtonElement) {
 function restoreCatalog() {
   if (!current) return
   const button = current
+  const restoreTrigger = !openedFromLink
+  openedFromLink = false
   current = undefined
   resetMotion()
   document.title = catalogTitle
@@ -94,7 +105,16 @@ function restoreCatalog() {
   root.classList.remove('has-product')
   root.style.removeProperty('padding-right')
   if (sheet.open) sheet.close()
+  if (visitBagOnClose) {
+    visitBagOnClose = false
+    openList('Bag')
+    bagButton.focus({ preventScroll: true })
+    return
+  }
   refresh()
+  // A shared URL has no originating card. Preserve the browser's default focus
+  // instead of drawing a ring on a product the visitor never selected.
+  if (!restoreTrigger) return
   const card = button.closest<HTMLElement>('.offer')!
   if (card.hidden) focusAfterRemoval(card)
   else button.focus({ preventScroll: true })
@@ -207,6 +227,8 @@ const saved = new Set<HTMLElement>()
 const bag = new Set<HTMLElement>()
 const savedButton = document.querySelector<HTMLButtonElement>('.saved')!
 const bagButton = document.querySelector<HTMLButtonElement>('.bag')!
+const returnButton = document.querySelector<HTMLButtonElement>('.bag-back')!
+const main = document.querySelector<HTMLElement>('main')!
 const header = document.querySelector<HTMLElement>('.sky')!
 const home = header.querySelector<HTMLButtonElement>('.brand')!
 const masthead = document.querySelector<HTMLElement>('.masthead')!
@@ -227,15 +249,29 @@ const sheetAdd = sheet.querySelector<HTMLButtonElement>('.sheet-add')!
 const title = document.querySelector('h1')!
 const amount = (card: HTMLElement) => Number(card.querySelector('strong')!.textContent)
 const nameOf = (card: HTMLElement) => card.querySelector('h2')!.textContent!
+const topicsOf = (card: HTMLElement) => card.dataset.topics!.split('|')
 let topic = 'All'
+let sortIndex = 0
+
+// Use the original catalog sequence to break ties and restore All exactly.
+function arrange() {
+  const ordered = cards.slice()
+  if (sortIndex === 1) ordered.sort((a,b) => amount(a) - amount(b))
+  else if (sortIndex === 2) ordered.sort((a,b) => amount(b) - amount(a))
+  else if (sortIndex === 3) ordered.sort((a,b) => nameOf(a).localeCompare(nameOf(b), 'en'))
+  else ordered.sort((a,b) => Number(b.dataset.category === topic) - Number(a.dataset.category === topic))
+  if (ordered.some((item, i) => grid.children[i] !== item)) grid.append(...ordered)
+}
 
 function syncBagLabel() {
   const added = bag.has(current!.closest('.offer')!)
+  const remove = added && topic === 'Bag'
   sheet.querySelector<HTMLElement>('.price-label')!.hidden = added
   sheet.querySelector<HTMLElement>('.in-bag')!.hidden = !added
-  sheetAdd.querySelector('span')!.textContent = added ? 'Remove' : 'Add to bag'
-  sheetAdd.setAttribute('aria-label', added ? 'Remove from bag' : 'Add to bag')
-  sheetAdd.setAttribute('aria-pressed', String(added))
+  sheetAdd.querySelector('span')!.textContent = remove ? 'Remove' : added ? 'View bag' : 'Add to bag'
+  sheetAdd.toggleAttribute('data-remove', remove)
+  if (remove) sheetAdd.setAttribute('aria-label', 'Remove from bag')
+  else sheetAdd.removeAttribute('aria-label')
 }
 
 function showEmpty(hasQuery: boolean) {
@@ -255,11 +291,14 @@ function refresh() {
   const query = search.value.trim().toLowerCase()
   clear.hidden = !search.value
   const list = topic === 'Bag' ? bag : topic === 'Saved' ? saved : null
+  main.classList.toggle('bag-view', list === bag)
+  returnButton.hidden = list !== bag
   let count = 0
   for (const card of cards) {
-    const match = list ? list.has(card) : topic === 'All' || topic === card.dataset.category
+    const topics = topicsOf(card)
+    const match = list ? list.has(card) : topic === 'All' || topics.includes(topic)
     const name = nameOf(card)
-    card.hidden = !match || !(name + ' ' + card.dataset.category).toLowerCase().includes(query)
+    card.hidden = !match || ![name, ...topics].some(text => text.toLowerCase().includes(query))
     if (!card.hidden) count++
     const heart = card.querySelector('button.favorite')!
     heart.setAttribute('aria-pressed', String(saved.has(card)))
@@ -306,20 +345,21 @@ function refresh() {
   document.querySelector<HTMLElement>('.guide')!.hidden = !!list || !!query
 }
 
-function select(value: string, position = 0) {
+function select(value: string, position = 0, query = '') {
   topic = value
-  search.value = ''
-  masthead.classList.remove('searching')
-  find.setAttribute('aria-expanded', 'false')
+  arrange()
+  search.value = query
+  masthead.classList.toggle('searching', !!query)
+  find.setAttribute('aria-expanded', String(!!query))
   refresh()
   window.scrollTo(0, position)
 }
 
 // Checking a bag mid-scroll should not cost the shopper their place.
-let browsing = { topic: 'All', scroll: 0 }
+let browsing = { topic: 'All', scroll: 0, query: '' }
 function openList(next: 'Bag' | 'Saved') {
-  if (topic === next) return select(browsing.topic, browsing.scroll)
-  if (topic !== 'Bag' && topic !== 'Saved') browsing = { topic, scroll: scrollY }
+  if (topic === next) return select(browsing.topic, browsing.scroll, browsing.query)
+  if (topic !== 'Bag' && topic !== 'Saved') browsing = { topic, scroll: scrollY, query: search.value }
   select(next)
 }
 function updateEdge() {
@@ -355,13 +395,25 @@ for (const card of cards) {
 }
 sheetAdd.addEventListener('click', () => {
   const card = current!.closest<HTMLElement>('.offer')!
-  if (!bag.delete(card)) bag.add(card)
+  // Keep the next step in thumb reach. Removal stays explicit in the bag.
+  if (!bag.has(card)) bag.add(card)
+  else if (topic === 'Bag') bag.delete(card)
+  else {
+    visitBagOnClose = true
+    dismiss()
+    return
+  }
   syncBagLabel()
 })
 for (const btn of categories) btn.addEventListener('click', () => select(btn.dataset.topic!))
 home.addEventListener('click', () => select('All'))
 savedButton.addEventListener('click', () => openList('Saved'))
 bagButton.addEventListener('click', () => openList('Bag'))
+returnButton.addEventListener('click', () => {
+  openList('Bag')
+  const target = search.value && search.offsetWidth ? search : bagButton
+  target.focus({ preventScroll: true })
+})
 browse.addEventListener('click', () => {
   select('All')
   categories[0].focus({ preventScroll: true })
@@ -419,11 +471,8 @@ sort.addEventListener('click', () => {
   options.querySelector<HTMLButtonElement>('[aria-pressed=true]')!.focus({ preventScroll: true })
 })
 choices.forEach((choice, i) => choice.addEventListener('click', () => {
-  const ordered = cards.slice()
-  if (i === 1) ordered.sort((a,b) => amount(a) - amount(b))
-  if (i === 2) ordered.sort((a,b) => amount(b) - amount(a))
-  if (i === 3) ordered.sort((a,b) => nameOf(a).localeCompare(nameOf(b), 'en'))
-  grid.append(...ordered)
+  sortIndex = i
+  arrange()
   choices.forEach(btn => btn.setAttribute('aria-pressed', String(choice === btn)))
   sort.classList.toggle('chosen', i !== 0)
   sort.querySelector('span')!.textContent = ['Sort', 'Price ↑', 'Price ↓', 'A–Z'][i]
@@ -451,7 +500,8 @@ for (const event of ['pointerdown', 'focusin']) {
 refresh()
 
 const initialHash = location.hash
-if (triggers.has(initialHash) && history.state?.forma !== initialHash) {
+openedFromLink = triggers.has(initialHash)
+if (openedFromLink && history.state?.forma !== initialHash) {
   history.replaceState(history.state, '', location.pathname + location.search)
   openRoute(initialHash)
 } else {

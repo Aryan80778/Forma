@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { audit, phone, serveBuild } from './app'
 import { catalog, categories } from '../src/catalog'
-import { subscriptions } from '../src/home/selection'
+import { subscriptions, topicsFor } from '../src/home/selection'
 
 serveBuild()
 test.use({ viewport: phone, isMobile: true, hasTouch: true })
@@ -29,6 +29,8 @@ test('Both home links open the same catalog with working categories', async ({ p
     await expect(page.getByRole('button', { name: 'Forma by Satyam, home' })).toBeVisible()
     await expect(page.locator('header .byline')).toHaveText('by Satyam')
     await expect(page.locator('footer .byline')).toHaveText('by Satyam')
+    await expect(page.locator('footer .note')).toHaveText('USDT prices cover the full period shown.')
+    await expect(page.locator('body')).not.toContainText(/\b(?:sample|demo)\b/i)
     await expect(page.locator('dialog')).toHaveCount(1)
     await expect(page.locator('dialog')).not.toBeVisible()
     await expect(page.locator('.product-open:enabled')).toHaveCount(16)
@@ -87,7 +89,7 @@ test('Artwork, reading order and pricing fit phone, wide and enlarged layouts', 
     return Array.from(document.querySelectorAll<HTMLImageElement>('.picture img:first-child')).filter(
       (img) => {
         const mark = img.parentElement?.querySelector<HTMLImageElement>('.inlay')
-        return img.naturalWidth === 1250 && img.naturalHeight === 915 &&
+        return img.naturalWidth === 1536 && img.naturalHeight === 960 &&
           mark?.currentSrc === img.currentSrc.replace(/\.webp$/, '.svg') &&
           mark.naturalWidth === img.naturalWidth && mark.naturalHeight === img.naturalHeight
       },
@@ -180,7 +182,7 @@ test('Phone navigation, saved items and the local bag', async ({page}) => {
   const offers = page.locator('.offer:visible')
   for (const topic of [...categories.slice(1), 'All']) {
     await page.locator('[data-topic="' + topic + '"]').tap()
-    await expect(offers).toHaveCount(subscriptions.filter(x => topic === 'All' || x.category === topic).length)
+    await expect(offers).toHaveCount(subscriptions.filter(x => topic === 'All' || topicsFor(x).some(t => t === topic)).length)
     await expect(page.locator('[aria-current=true]')).toHaveText(topic)
   }
   await page.locator('.find').tap()
@@ -204,6 +206,102 @@ test('Phone navigation, saved items and the local bag', async ({page}) => {
   await expect(offers.first().locator('strong')).toHaveText('7.90')
 })
 
+test('A shared subscription has one price, one saved state and one bag entry across categories', async ({ page }) => {
+  await page.goto('/')
+  const offers = page.locator('.offer:visible')
+  const plus = page.locator('[data-offer=chatgpt-plus]')
+  const names = offers.locator('.product-open')
+  const choose = (label: string) => page.locator('[data-topic="' + label + '"]').tap()
+  const order = await names.allTextContents()
+  await choose('Code')
+  expect((await names.allTextContents()).slice(0, 2)).toEqual(['Cursor Pro', 'GitHub Copilot'])
+  await plus.locator('.favorite').tap()
+  await plus.locator('.product-open').tap()
+  await expect(page.locator('.product-category')).toHaveText('Code · AI tools')
+  await expect(page.locator('#product-description')).toContainText('code snippet')
+  await expect(page.locator('.product-category img')).toHaveAttribute('src', '/home/signature/code.webp')
+  await page.locator('.sheet-add').tap()
+  await page.getByRole('button', { name: 'View bag' }).tap()
+  await expect(page.locator('dialog')).toBeHidden()
+  await expect(page.locator('h1')).toHaveText('Bag')
+  await expect(page.locator('.subtotal')).toContainText('19.90 USDT')
+  await expect(offers).toHaveCount(1)
+  await page.locator('.bag').tap()
+  await expect(page.locator('h1')).toHaveText('Code')
+  await choose('Design')
+  await expect(names).toHaveText(['Figma Pro', 'Adobe Firefly', 'ChatGPT Plus', 'Gemini Pro'])
+  await expect(plus.locator('.favorite')).toHaveAttribute('aria-pressed', 'true')
+  await expect(plus.locator('.add')).toHaveAttribute('aria-pressed', 'true')
+  await plus.locator('.product-open').tap()
+  await expect(page.locator('#product-description')).toContainText('Create images')
+  await expect(page.locator('.sheet-total .price')).toHaveText('19.90 USDT')
+  await expect(page.locator('.sheet-add')).toHaveText('View bag')
+  await page.locator('.sheet-close').tap()
+  await page.locator('.sort').tap()
+  await page.getByRole('button', { name: 'Price high to low' }).tap()
+  await choose('Work')
+  const prices = (await offers.locator('.price strong').allTextContents()).map(Number)
+  expect(prices).toEqual(prices.slice().sort((a,b) => b-a))
+  await page.locator('.sort').tap()
+  await page.getByRole('button', { name: 'Recommended' }).tap()
+  expect((await names.allTextContents()).slice(0, 2)).toEqual(['Notion Plus', 'Dropbox Plus'])
+  await choose('All')
+  await expect(names).toHaveText(order)
+  await expect(page.locator('.bag')).toHaveAccessibleName('Bag, 1 item')
+})
+
+test('View bag returns to the same mobile query and category when browsing resumes', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  await page.locator('[data-topic=Code]').tap()
+  await page.locator('.find').tap()
+  await page.getByRole('searchbox').fill('chatgpt')
+  await page.locator('[data-offer=chatgpt-plus] .product-open').tap()
+  await page.locator('.sheet-add').tap()
+  await page.getByRole('button', { name: 'View bag' }).tap()
+  await expect(page.locator('.subtotal')).toContainText('19.90 USDT')
+  await page.getByRole('button', { name: 'Back to browsing' }).tap()
+  await expect(page.getByRole('searchbox')).toHaveValue('chatgpt')
+  await expect(page.locator('[aria-current=true]')).toHaveText('Code')
+  await expect(page.locator('.offer:visible .product-open')).toHaveText(['ChatGPT Plus', 'ChatGPT Pro'])
+})
+
+test('Bag rows keep titles and complete prices clear of removal at small and large widths', async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate(async () => {
+    await document.fonts.ready
+    document.querySelectorAll<HTMLButtonElement>('.offer .add').forEach(btn => btn.click())
+  })
+  await page.locator('.bag').tap()
+  await expect(page.locator('.offer:visible')).toHaveCount(16)
+  for (const width of [320, 360, 390, 430, 550, 768, 1440]) {
+    await page.setViewportSize({ width, height: 844 })
+    const problems = await page.evaluate(() => {
+      const issues: string[] = []
+      const root = document.documentElement
+      for (const size of [100, 125, 150, 200]) {
+        root.style.fontSize = size + '%'
+        if (root.scrollWidth > innerWidth) issues.push('overflow at ' + size)
+        for (const card of document.querySelectorAll<HTMLElement>('.offer')) {
+          const box = (s: string) => card.querySelector(s)!.getBoundingClientRect()
+          const add = box('.add')
+          const title = box('h2')
+          const price = box('.price')
+          const problem = (s: string) => issues.push(card.dataset.offer + ' ' + size + '% ' + s)
+          if (add.width < 47.9 || add.height < 47.9) problem('small hit area')
+          if (title.bottom > add.top && title.right > add.left) problem('name overlaps action')
+          if (price.right > add.left || box('.price strong').bottom < box('.price span').top) problem('price')
+          if (box('.picture').right > title.left && box('.picture').bottom > title.top + 1) problem('art')
+          if (card.scrollWidth > card.clientWidth + 1) problem('card overflow')
+        }
+      }
+      root.style.removeProperty('font-size')
+      return issues
+    })
+    expect.soft(problems, String(width)).toEqual([])
+  }
+})
+
 test('Add, confirmation and removal preserve the price, total and focus', async ({ page }) => {
   await page.goto('/home/')
   const first = page.locator('[data-offer="chatgpt-plus"]')
@@ -223,7 +321,7 @@ test('Add, confirmation and removal preserve the price, total and focus', async 
     await expect(page.locator('.price-label')).toBeVisible()
     await sheetAdd.tap()
     await expect(page.locator('.in-bag')).toBeVisible()
-    await expect(sheetAdd).toHaveAccessibleName('Remove from bag')
+    await expect(sheetAdd).toHaveAccessibleName('View bag')
     await expect(price).toHaveText('18.50 USDT')
     await page.goBack()
     await expect(bag).toHaveAccessibleName('Bag, 2 items')
@@ -363,5 +461,5 @@ test('Search, categories and native Back leave the correct products in view', as
   await page.locator('[data-topic=Work]').tap()
   await expect(field).toBeHidden()
   await expect(page.locator('[aria-current]')).toHaveText('Work')
-  await expect(page.locator('.offer:visible')).toHaveCount(subscriptions.filter(i => i.category === 'Work').length)
+  await expect(page.locator('.offer:visible')).toHaveCount(subscriptions.filter(i => topicsFor(i).includes('Work')).length)
 })

@@ -1,21 +1,16 @@
 {
-  "name": "subscription-studies",
+  "name": "forma-storefront",
   "private": true,
-  "version": "0.1.0",
+  "version": "17.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "playwright test",
-    "postbuild": "node routes.mjs"
+    "test": "playwright test"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^6.0.0",
-    "@fontsource-variable/fraunces": "^6.0.0",
-    "@fontsource-variable/inter": "^6.0.0",
-    "@fontsource-variable/plus-jakarta-sans": "^6.0.0",
-    "@phosphor-icons/react": "^2.1.10",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

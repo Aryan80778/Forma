@@ -14,6 +14,44 @@ const topics: Record<Category, string> = {
 export const objectIcon = (id: string) => '/home/signature/' + id + '.webp'
 export const categoryIcon = (name: Category) => objectIcon(topics[name])
 
+// Each extra category needs a concrete reason to shop for this offer there.
+// These descriptions share one price, detail URL, saved state and bag entry.
+type UseCases = Partial<Record<Offer['category'], string>>
+const alsoUsefulFor: Record<string, UseCases> = {
+  'chatgpt-plus': {
+    Design: 'Create images from a brief and try different layouts, colors and styles.',
+    Work: 'Turn meeting notes into action items, draft emails and analyze files.',
+    Code: 'Explain an error, review a code snippet and draft tests for your next change.',
+  },
+  'claude-pro': {
+    Code: 'Trace bugs across files, understand unfamiliar code and plan a refactor.',
+    Work: 'Compare long documents and turn the key differences into a short brief.',
+  },
+  'gemini-pro': {
+    Design: 'Explore visual ideas, create images and refine a concept with feedback.',
+    Work: 'Research a topic and turn notes, images and documents into a summary.',
+  },
+  'perplexity-pro': {
+    Work: 'Research a market and check the sources behind each finding.',
+  },
+  'cursor-pro': {
+    'AI tools': 'Ask AI about your codebase and review suggested edits across files.',
+  },
+  'github-copilot': {
+    'AI tools': 'Get AI suggestions as you type and ask questions inside your editor.',
+  },
+  'adobe-firefly': {
+    'AI tools': 'Use generative AI to create graphics, replace objects and extend images.',
+  },
+  'claude-max': {
+    Code: 'Use higher limits for longer coding sessions and larger refactors.',
+  },
+  'chatgpt-pro': {
+    Code: 'Work through complex bugs and compare approaches to a technical problem.',
+  },
+}
+export const topicsFor = (item: Offer) => [item.category, ...Object.keys(alsoUsefulFor[item.id] ?? {})]
+
 // This homepage-only offer leaves the earlier studies and their saved bags unchanged.
 const music: Offer = {
   id: 'apple-music',
@@ -77,6 +115,7 @@ export function detailFor(item: Offer) {
   const { name, description, category, validity, delivery, timing, price } = item
   return {
     name, description, category, validity, delivery, timing,
+    uses: alsoUsefulFor[item.id],
     amount: (price / 100).toFixed(2),
     categoryIcon: categoryIcon(category),
     deliveryIcon: objectIcon(activation[delivery].art),
