@@ -1,0 +1,496 @@
+/* One semantic button per product. The two reserved controls sit above its hit area. */
+.product-open {
+  display: block;
+  text-align: inherit;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.product-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: var(--radius);
+}
+.favorite,
+.add {
+  z-index: 2;
+}
+.add {
+  position: relative;
+}
+.product-open:focus-visible::after,
+.sheet-close:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.sheet-close:focus-visible {
+  outline-offset: -6px;
+}
+.offer {
+  transition: box-shadow 200ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .offer:has(.product-open:hover) {
+    box-shadow: 0 0 0 1px #32364038, 0 6px 15px #171b2314, 0 12px 26px #171b230e;
+  }
+  .sheet-close:hover::before {
+    background: #fff;
+    box-shadow: 0 2px 10px #1c3c3522;
+  }
+}
+/* A native focus boundary. The sheet uses the phone's bottom edge and safe area. */
+html.has-product {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+#product-sheet {
+  --ceiling: max(env(safe-area-inset-top, 0px), 12px);
+  --floor: env(safe-area-inset-bottom, 0px);
+  --space: clamp(18px, 5.6vw, 30px);
+  --art-height: min(61vw, 20.5rem, 36svh, max(52vw, 29svh));
+  --radius: clamp(24px, 7.7vw, 34px);
+  --pull: 0px;
+  --enter: translateY(100%);
+  --leave: translateY(101%);
+  --easing: cubic-bezier(.18,.78,.24,1);
+  position: fixed;
+  margin: auto auto 0;
+  padding: 0;
+  width: min(100%, 34rem);
+  max-width: 100%;
+  height: fit-content;
+  max-height: calc(100vh - var(--ceiling));
+  max-height: calc(100dvh - var(--ceiling));
+  border: none;
+  overflow: hidden;
+  color: var(--ink);
+  background: white;
+  border-radius: var(--radius) var(--radius) 0 0;
+  box-shadow: 0 -4px 22px #16192218, 0 12px 64px #15161c35;
+  transform: translateY(var(--pull));
+}
+#product-sheet::backdrop {
+  background: #20193057;
+  backdrop-filter: blur(2px);
+}
+.sheet {
+  display: grid;
+  grid-template-areas: 'scene' 'body' 'total';
+  grid-template-rows: var(--art-height) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  max-height: inherit;
+  isolation: isolate;
+}
+.sheet-close {
+  position: absolute;
+  right: max(10px, env(safe-area-inset-right, 0px));
+  top: 10px;
+  z-index: 2;
+  cursor: pointer;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  color: var(--ink);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.sheet-close::before,
+.sheet-close svg {
+  grid-area: 1/1;
+}
+.sheet-close::before {
+  content: '';
+  width: 38px;
+  height: 38px;
+  border-radius: inherit;
+  background: #fffffff2;
+  box-shadow: inset 0 0 0 1px #ffffffb8, 0 2px 6px #21352b16;
+  transition: background 160ms, box-shadow 160ms;
+}
+.sheet-close svg {
+  width: 21px;
+  height: 21px;
+  stroke-width: 2;
+}
+.sheet-close:active {
+  transform: scale(.94);
+}
+.stage {
+  grid-area: scene;
+  position: relative;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-x pinch-zoom;
+  cursor: grab;
+  background: var(--paper);
+  container: artwork / size;
+}
+.stage > * {
+  pointer-events: none;
+}
+.stage::before {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  top: 11px;
+  width: 42px;
+  height: 5px;
+  border-radius: 5px;
+  background: #17173044;
+}
+.keycap {
+  position: absolute;
+  inset: 0;
+}
+.keycap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* A white inset keeps the entire mark visible in narrow side-by-side panes. */
+@container artwork (aspect-ratio < 4/5) or (aspect-ratio > 2/1) {
+  .keycap {
+    inset: 12px;
+    margin: auto;
+    width: min(calc(100cqw - 24px), (100cqh - 24px) * 1.6);
+    aspect-ratio: 1.6;
+  }
+  .keycap img { border-radius: 16px; }
+}
+/* Leave the price visible when Android's larger text setting needs a scroll. */
+.sheet-body,
+.sheet-total {
+  padding-left: max(var(--space), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--space), env(safe-area-inset-right, 0px));
+}
+.sheet-body {
+  container: info / inline-size;
+  grid-area: body;
+  padding-block: 1.15rem .32rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #bfc0c4 transparent;
+  overflow-wrap: anywhere;
+  outline-offset: -4px;
+}
+.product-category {
+  display: flex;
+  align-items: center;
+  gap: .42rem;
+  color: #53545b;
+  font-size: .9rem;
+  font-weight: 625;
+  letter-spacing: -.015em;
+}
+.sheet-body :is([data-art], [data-timing], [data-calendar]) {
+  display: block;
+  width: 1.67rem;
+  height: 1.67rem;
+  flex-shrink: 0;
+}
+.sheet-body [data-art="category"] {
+  width: 1.43rem;
+  height: 1.43rem;
+}
+.sheet-body img[hidden] { display: none; }
+.sheet-body img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 1px #22333318);
+}
+#product-title {
+  font-size: 1.81rem;
+  line-height: 1.14;
+  font-weight: 740;
+  letter-spacing: -.038em;
+  margin-top: .46rem;
+  text-wrap: balance;
+}
+#product-description {
+  font-size: 1rem;
+  font-weight: 445;
+  line-height: 1.46;
+  letter-spacing: -.012em;
+  color: var(--secondary);
+  margin-top: .47rem;
+  text-wrap: balance;
+}
+.product-facts {
+  background: var(--paper);
+  border-radius: 1.16rem;
+  padding-inline: min(.9rem, 4cqw);
+  margin-top: .88rem;
+}
+.product-facts > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .34rem .75rem;
+  flex-wrap: wrap;
+  min-height: 3.15rem;
+  padding-block: .56rem;
+  font-size: .98rem;
+  line-height: 1.33;
+  letter-spacing: -.014em;
+}
+.product-facts > div + div {
+  border-top: 1px solid var(--line);
+}
+.product-facts dt {
+  display: flex;
+  align-items: center;
+  gap: .72rem;
+  color: var(--secondary);
+  font-weight: 490;
+}
+.product-facts dd {
+  font-weight: 655;
+}
+.sheet-total {
+  grid-area: total;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .8rem;
+  padding-block: .94rem calc(1.1rem + var(--floor));
+}
+.sheet-total > div > p:first-child {
+  letter-spacing: -.01em;
+  font-size: .87rem;
+  color: var(--secondary);
+  font-weight: 530;
+  margin-bottom: .13rem;
+}
+.in-bag {
+  display: flex;
+  gap: .2rem;
+  align-items: center;
+  font-weight: 685;
+  color: var(--accent);
+}
+.in-bag svg { width: 1em; height: 1em; stroke-width: 2.6; }
+.sheet-total .price {
+  gap: .32rem;
+  flex-wrap: nowrap;
+}
+.sheet-total strong {
+  font-size: 1.53rem;
+  font-weight: 740;
+  letter-spacing: -.042em;
+}
+.sheet-total .price span {
+  color: var(--secondary);
+  font-size: .85rem;
+}
+.sheet-add {
+  color: white;
+  background: var(--action);
+  box-shadow: var(--action-shadow);
+  border-radius: 2.1rem;
+  min-height: 3.44rem;
+  width: 54%;
+  flex: none;
+  gap: .61rem;
+  letter-spacing: -.019em;
+  font-weight: 675;
+  font-size: 1.055rem;
+}
+.sheet-add[aria-pressed=true] {
+  color: #46484d;
+  background: #f5f5f6;
+  box-shadow: inset 0 0 0 1px #e3e4e7;
+}
+.sheet-add[aria-pressed=true] svg:first-of-type,
+.sheet-add:not([aria-pressed=true]) svg:last-of-type { display: none; }
+.sheet-add svg {
+  width: 1.41rem;
+  height: 1.41rem;
+  stroke-width: 1.85;
+}
+@media (max-height: 755px) {
+  .sheet-body { padding-block: .86rem .35rem; }
+  .product-facts { margin-top: .64rem; }
+  .product-facts > div { min-height: 2.97rem; }
+  .sheet-total { padding-block: .73rem calc(.84rem + var(--floor)); }
+}
+@media (min-height: 881px) {
+  .sheet-body { padding-block: 1.36rem .38rem; }
+  .product-facts { margin-top: 1.12rem; }
+  .product-facts > div { min-height: 3.38rem; }
+  .sheet-total { padding-block: 1.06rem calc(1.24rem + var(--floor)); }
+}
+@container frame (width < 22.3rem) {
+  #product-sheet { --space: 16px; }
+  #product-title { font-size: 1.62rem; }
+  .sheet-add { width: 51%; font-size: 1rem; gap: .42rem; }
+  .sheet-total strong { font-size: 1.37rem; }
+  .sheet-total .price span { font-size: .8rem; }
+  .product-facts { padding-inline: .55rem; }
+  .product-facts > div { font-size: .95rem; }
+}
+@container info (width < 16.6rem) {
+  .product-facts > div { align-items: flex-start; flex-direction: column; gap: .18rem; }
+  .product-facts dd { padding-left: 2.39rem; }
+  .product-facts dt { font-size: .85rem; }
+  #product-title { font-size: 1.42rem; }
+  #product-description { text-wrap: pretty; }
+}
+@container frame (width < 19rem) {
+  .sheet-total { flex-direction: column; align-items: stretch; gap: .4rem; padding-block: .48rem calc(.55rem + var(--floor)); }
+  .sheet-total > div { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .12rem .25rem; }
+  .sheet-total strong { font-size: 1.24rem; }
+  .sheet-add { width: 100%; min-height: 2.33rem; border-radius: .8rem; }
+}
+@container frame (width < 13.5rem) {
+  .sheet-total .price-label span { display: none; }
+  .sheet-body { padding-block: .58rem .42rem; }
+  #product-sheet { --art-height: clamp(118px, 23svh, 215px); }
+}
+
+/* One inset print on desktop and landscape phones. Its crop stays close to
+   square, leaving enough space around each logo even at tablet widths. */
+@container frame (min-width: 43rem) {
+  #product-sheet::backdrop { backdrop-filter: blur(5px); }
+  .stage { background: white; }
+  .stage .keycap {
+    inset: 0;
+    margin: auto 0 auto auto;
+    width: min(calc(100cqw - 24px), (100cqh - 48px) * 1.6);
+    height: min((100cqw - 24px) * 1.08, 100cqh - 48px);
+    aspect-ratio: auto;
+  }
+  .stage .keycap img { border-radius: 20px; }
+  #product-sheet {
+    --floor: 0px;
+    --space: clamp(24px, 3vw, 36px);
+    --enter: translateY(14px);
+    --leave: translateY(10px);
+    width: min(55rem, calc(100% - 3rem - env(safe-area-inset-left) - env(safe-area-inset-right)));
+    max-height: calc(100dvh - max(2rem, env(safe-area-inset-top) + env(safe-area-inset-bottom) + 16px));
+    margin: auto;
+    border-radius: 30px;
+  }
+  .sheet {
+    grid-template-areas: 'scene body' 'scene total';
+    grid-template-columns: minmax(0, 1fr) minmax(min(22rem, 64%), 1.22fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .sheet-close { top: 14px; right: 14px; }
+  .reads-long .sheet-close { right: auto; left: 14px; }
+  .sheet-close::before { background: #f2f3f4; box-shadow: none; }
+  .stage {
+    cursor: auto;
+    touch-action: auto;
+  }
+  .stage::before { content: none; }
+  .sheet-body { padding-block: 2rem .34rem; }
+  .product-category { padding-right: 2.8rem; }
+  #product-title { font-size: 2.02rem; margin-top: .7rem; }
+  #product-description { font-size: 1.06rem; }
+  .product-facts { margin-top: 1.25rem; }
+  .product-facts > div { font-size: 1rem; min-height: 3.43rem; }
+  .sheet-total { padding-block: 1.24rem 1.66rem; }
+}
+@media (min-width: 544px) and (max-height: 512px) {
+  #product-sheet {
+    --floor: 0px;
+    --space: 20px;
+    --enter: translateY(14px);
+    --leave: translateY(10px);
+    margin: auto;
+    border-radius: 23px;
+    width: min(48rem, calc(100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+    max-height: calc(100dvh - max(20px, env(safe-area-inset-top) + env(safe-area-inset-bottom) + 8px));
+  }
+  .sheet {
+    grid-template-areas: 'scene body' 'scene total';
+    grid-template-columns: minmax(0, 1fr) minmax(min(22rem, 67%), 1.22fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .stage { cursor: auto; touch-action: auto; background: white; }
+  .stage .keycap {
+    inset: 0;
+    margin: auto 0 auto auto;
+    width: min(calc(100cqw - 16px), (100cqh - 32px) * 1.6);
+    height: min((100cqw - 16px) * 1.08, 100cqh - 32px);
+    aspect-ratio: auto;
+  }
+  .stage .keycap img { border-radius: 16px; }
+  .stage::before { content: none; }
+
+  .sheet-close { top: 2px; right: 2px; }
+  .reads-long .sheet-close { left: 4px; right: auto; }
+  .sheet-close::before { width: 32px; height: 32px; background: #f2f3f4; }
+  .sheet-close:focus-visible { outline-offset: -9px; }
+  .product-category { padding-right: 2.8rem; }
+  .sheet-body { padding-block: .82rem .28rem; }
+  #product-title { font-size: 1.49rem; margin-top: .27rem; }
+  #product-description { font-size: .94rem; margin-top: .25rem; line-height: 1.33; }
+  .product-facts { margin-top: .35rem; padding-inline: .5rem; border-radius: .8rem; }
+  .product-facts > div { min-height: 2.35rem; font-size: .935rem; padding-block: .25rem; }
+  .sheet-total { padding-block: .5rem; }
+  .sheet-add { min-height: 3rem; }
+  .sheet-total strong { font-size: 1.36rem; }
+  @container frame (width < 33rem) {
+    .sheet { grid-template-areas: 'scene body' 'total total'; grid-template-columns: 31% 69%; }
+    .sheet-close { left: 4px; right: auto; }
+    .sheet-close::before { background: #fffffff2; }
+    .sheet-total { flex-direction: row; align-items: center; padding-block: 10px; }
+    .sheet-total > div { display: block; }
+    .sheet-total strong { font-size: 1.24rem; }
+    .sheet-add { width: 50%; min-height: 2.4rem; }
+    .product-category { padding-right: 0; }
+    .sheet-body { padding-block: .5rem; }
+
+  }
+}
+
+/* A short landscape phone still has room for every fact at standard size. */
+@media (min-width: 544px) and (max-height: 345px) {
+  .product-category { display: none; }
+  #product-title { margin-top: 0; padding-right: 32px; }
+}
+
+/* Very short viewports and extreme magnification can scroll the entire sheet. */
+@media (max-height: 265px), (max-width: 543px) and (max-height: 500px) {
+  .sheet { display: block; overflow: auto; overscroll-behavior: contain; }
+  .stage { height: var(--art-height); touch-action: auto; }
+  .stage::before { content: none; }
+  .sheet-body { overflow: visible; }
+}
+
+/* Move the whole opaque surface together. No intermediate logo or fading text. */
+#product-sheet[open].entering { animation: sheet-in 245ms var(--easing); }
+#product-sheet[open]::backdrop { animation: veil-in 190ms ease-out; }
+#product-sheet[open].returning { animation: none; transition: transform 180ms var(--easing); }
+#product-sheet[open].leaving { animation: sheet-out 175ms cubic-bezier(.42,0,.8,.5) forwards; }
+#product-sheet[open].leaving::backdrop { animation: veil-out 175ms ease-in forwards; }
+#product-sheet[open].dragging { animation: none; }
+.dragging .stage { cursor: grabbing; }
+
+@keyframes sheet-in { from { transform: var(--enter); } }
+@keyframes sheet-out { to { transform: var(--leave); } }
+@keyframes veil-in { from { opacity: 0; } }
+@keyframes veil-out { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  #product-sheet[open],
+  #product-sheet[open]::backdrop,
+  .sheet-close::before,
+  .offer {
+    animation: none !important;
+    transition: none !important;
+  }
+}

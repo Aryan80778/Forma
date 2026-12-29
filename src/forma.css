@@ -1,0 +1,398 @@
+/* Forma — tactile product gallery */
+:root:not(.sola,.prism) {
+  header {
+    position: sticky;
+    top: 0;
+    transition: box-shadow 0.2s;
+  }
+  header.scrolled {
+    box-shadow: 0 1px 0 var(--edge);
+  }
+  .head {
+    gap: 15px;
+  }
+  footer.wrap {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+  .search-toggle {
+    height: 44px;
+    width: 36px;
+    animation: enter 0.2s;
+  }
+  .search-row {
+    width: 100%;
+    padding-top: 4px;
+  }
+  .category-line {
+    order: -1;
+    margin: 9px calc(var(--gut) * -1) 0;
+  }
+  .categories {
+    gap: 8px;
+    padding-inline: var(--gut);
+  }
+  .categories button span {
+    background: var(--muted);
+    border-radius: var(--pill);
+    height: 37px;
+    padding: 0 16px;
+    transition:
+      background-color 0.22s,
+      color 0.22s;
+    font-weight: 585;
+  }
+  .categories button span svg {
+    font-size: 17px;
+  }
+  .categories button[aria-pressed='true'] span {
+    background: var(--accent);
+    color: white;
+  }
+  .section-head {
+    margin: 7px 0 9px;
+  }
+  .section-head .filter-button {
+    gap: 5px;
+  }
+  .section-head .filter-button svg {
+    margin-top: 1px;
+  }
+  .wordmark svg {
+    width: 34px;
+  }
+  .saved-toggle svg {
+    width: 26px;
+    height: 26px;
+  }
+}
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  row-gap: 22px;
+  column-gap: 14px;
+}
+.card {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.card .art {
+  background: var(--muted);
+  width: 100%;
+  aspect-ratio: 1.4;
+  border-radius: 18px;
+  overflow: hidden;
+  position: relative;
+  margin-bottom: 11px;
+}
+.card .art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.55s cubic-bezier(0.16, 0.7, 0.3, 1);
+}
+.card .product-open {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  flex-grow: 1;
+}
+.card .product-name,
+.card .duration,
+.card .money {
+  margin-left: 2px;
+}
+.card .product-name {
+  font-size: clamp(16px, 4.36vw, 18px);
+  line-height: 1.28;
+  letter-spacing: -0.037em;
+  margin-bottom: 3px;
+}
+.card .duration {
+  font-size: 13px;
+  gap: 5px;
+  margin-bottom: 7px;
+  letter-spacing: -0.012em;
+}
+.card .money {
+  margin-top: auto;
+  height: 35px;
+  display: flex;
+  align-items: baseline;
+  padding-top: 6px;
+  font-size: clamp(18.5px, 4.9vw, 20px);
+  gap: 4px;
+  font-weight: 725;
+}
+.card .money > span {
+  font-size: 12px;
+}
+.card .quick-add {
+  position: absolute;
+  right: -5px;
+  bottom: -6px;
+}
+.card .save-button {
+  position: absolute;
+  right: 0;
+  top: 0;
+}
+.card .save-button span {
+  width: 31px;
+  height: 31px;
+  background: rgb(255 255 255/0.91);
+  color: #22242a;
+}
+.card .save-button svg {
+  width: 18px;
+  height: 18px;
+}
+.card .save-button[aria-pressed='true'] span {
+  color: var(--accent);
+  background: white;
+}
+.card .quick-add span {
+  height: 35px;
+  width: 35px;
+}
+.card .sold {
+  position: absolute;
+  bottom: 10px;
+  right: 0;
+  font-weight: 630;
+  font-size: 12px;
+  color: var(--quiet);
+}
+.card .product-open:active .art img {
+  transform: scale(1.035);
+}
+/* Leave the beginning of the next chip visible as a swipe cue. */
+@media (max-width: 640px) {
+  :root:not(.sola,.prism) .categories {
+    mask-image: linear-gradient(to left, transparent, #000 19px);
+  }
+}
+@media (min-width: 376px) and (max-width: 448px) {
+  :root:not(.sola,.prism) .categories button span {
+    padding-inline: clamp(9px, calc((95.4vw - 303px) / 8), 18px);
+  }
+}
+@media (max-width: 375px) {
+  :root:not(.sola,.prism) .categories button span {
+    padding-inline: clamp(11px, calc((95.4vw - 245px) / 6), 19px);
+  }
+  .gallery {
+    gap: 20px 12px;
+  }
+  .card .save-button span {
+    width: 29px;
+    height: 29px;
+  }
+  .card .save-button {
+    top: -2px;
+    right: -2px;
+  }
+  .card .money > span {
+    font-size: 11.5px;
+  }
+  .card .quick-add span {
+    height: 33px;
+    width: 33px;
+  }
+  .card .product-name {
+    font-size: 16px;
+  }
+  .card .art {
+    border-radius: 16px;
+  }
+}
+@media (max-width: 365px) {
+  :root:not(.sola,.prism) .scrolled .utilities {
+    gap: 10px;
+  }
+  :root:not(.sola,.prism) .scrolled .wordmark {
+    font-size: 27px;
+    gap: 3px;
+  }
+  :root:not(.sola,.prism) .scrolled .wordmark svg {
+    width: 28px;
+  }
+}
+@media (max-width: 345px) {
+  :root:not(.sola,.prism) .scrolled .bag-button > span {
+    display: none;
+  }
+  :root:not(.sola,.prism) .scrolled .bag-button {
+    padding-inline: 11px;
+  }
+  :root:not(.sola,.prism) .head {
+    gap: 8px;
+  }
+  .card .product-name {
+    font-size: 15px;
+  }
+  .card .money {
+    font-size: 16px;
+    gap: 3px;
+  }
+  .card .money > span {
+    font-size: 10px;
+  }
+  .card .sold {
+    font-size: 11px;
+  }
+  .card .quick-add {
+    right: -7px;
+  }
+}
+@media (min-width: 580px) {
+  .gallery {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 26px 18px;
+  }
+  .card .product-name {
+    font-size: 17px;
+  }
+  .card .duration {
+    font-size: 14px;
+  }
+}
+@media (min-width: 860px) {
+  :root:not(.sola,.prism) {
+    header {
+      border-bottom: 1px solid var(--edge);
+    }
+    .head {
+      flex-wrap: nowrap;
+      padding: 0;
+      gap: 30px;
+    }
+    .search-row {
+      padding-top: 0;
+      margin-left: 38px;
+    }
+    .search-row .compact {
+      display: none;
+    }
+    .wordmark {
+      gap: 6px;
+    }
+    .wordmark svg {
+      width: 39px;
+      height: 40px;
+    }
+    .category-line {
+      order: 0;
+      margin: 13px 0 23px;
+    }
+    .categories {
+      padding: 0;
+      gap: 11px;
+    }
+    .categories button span {
+      height: 42px;
+      padding: 0 21px;
+      font-size: 15px;
+      gap: 8px;
+    }
+    .categories button svg {
+      font-size: 19px;
+    }
+    .section-head {
+      margin: 34px 0 0;
+    }
+    h1 {
+      font-size: 36px;
+      letter-spacing: -0.048em;
+    }
+    .section-head .filter-button {
+      font-size: 15px;
+      gap: 7px;
+    }
+  }
+  .gallery {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 31px 20px;
+  }
+  .card .product-name {
+    font-size: 19px;
+  }
+  .card .money {
+    font-size: 21px;
+  }
+  .card .money > span {
+    font-size: 12px;
+  }
+  .card .art {
+    margin-bottom: 14px;
+    border-radius: 20px;
+    aspect-ratio: 1.53;
+  }
+  .card .save-button {
+    right: 5px;
+    top: 5px;
+  }
+  .card .save-button span {
+    width: 34px;
+    height: 34px;
+  }
+  .card .save-button svg {
+    width: 19px;
+    height: 19px;
+  }
+  .card .quick-add span {
+    width: 38px;
+    height: 38px;
+    font-size: 20px;
+  }
+  .card .quick-add {
+    right: -3px;
+    bottom: -7px;
+  }
+  .card .sold {
+    font-size: 14px;
+  }
+}
+@media (min-width: 1100px) {
+  .gallery {
+    gap: 35px 25px;
+  }
+  .card .product-name {
+    font-size: 20px;
+  }
+  .card .duration {
+    margin: 4px 0 9px 2px;
+    font-size: 14.5px;
+    gap: 6px;
+  }
+  .card .duration svg {
+    width: 17px;
+    height: 17px;
+  }
+  .card .money {
+    font-size: 22px;
+  }
+  .card .art {
+    border-radius: 21px;
+  }
+  .card .quick-add span {
+    width: 40px;
+    height: 40px;
+  }
+}
+@media (hover: hover) {
+  :root:not(.sola,.prism) .categories button[aria-pressed='false']:hover span {
+    background: var(--edge);
+  }
+  .card:hover .art img {
+    transform: scale(1.045);
+  }
+  .card .save-button:hover span {
+    color: var(--accent);
+    background: #fff;
+  }
+  .card .quick-add:hover span {
+    background: var(--accent);
+  }
+}

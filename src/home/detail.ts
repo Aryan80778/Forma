@@ -1,0 +1,459 @@
+import type { ProductDetail } from './selection.ts'
+
+const sheet = document.querySelector<HTMLDialogElement>('#product-sheet')!
+const closeButton = sheet.querySelector<HTMLButtonElement>('.sheet-close')!
+const panel = sheet.querySelector<HTMLElement>('.sheet')!
+const body = sheet.querySelector<HTMLElement>('.sheet-body')!
+const stage = sheet.querySelector<HTMLElement>('.stage')!
+const keycap = stage.querySelector<HTMLElement>('.keycap')!
+const catalogTitle = document.title
+const triggers = new Map<string, HTMLButtonElement>()
+let current: HTMLButtonElement | undefined
+
+function image(src: string) {
+  const art = new Image()
+  art.alt = ''
+  art.src = src
+  return art
+}
+
+// The card and detail share the same print and projection. Cloning the
+// loaded cover also keeps the browser's decoded image available on a cold tap.
+function showArt(button: HTMLButtonElement) {
+  const layers = button.closest('.offer')!.querySelectorAll<HTMLImageElement>('.picture img')
+  keycap.replaceChildren(...Array.from(layers, cover => {
+    const detail = cover.cloneNode(false) as HTMLImageElement
+    detail.loading = 'eager'
+    detail.fetchPriority = 'high'
+    return detail
+  }))
+}
+
+function populate(button: HTMLButtonElement) {
+  const product: ProductDetail = JSON.parse(button.dataset.details!)
+  document.title = product.name + ' · Forma by Satyam'
+  for (const node of sheet.querySelectorAll<HTMLElement>('[data-value]')) {
+    const value = product[node.dataset.value as keyof ProductDetail]
+    if (typeof value === 'string') node.textContent = value
+  }
+  const icons: Record<string, string> = {
+    category: product.categoryIcon,
+    activation: product.deliveryIcon,
+  }
+  for (const node of sheet.querySelectorAll<HTMLElement>('[data-art]')) {
+    node.replaceChildren(image(icons[node.dataset.art!]))
+  }
+  for (const icon of sheet.querySelectorAll<HTMLImageElement>('[data-timing] img')) {
+    icon.hidden = icon.getAttribute('src') !== product.timingIcon
+  }
+  showArt(button)
+  syncBagLabel()
+}
+
+// Keyboard users only need a stop here if extra lines require scrolling.
+const watchHeight = new ResizeObserver(() => {
+  const canScroll = body.scrollHeight > body.clientHeight + 1
+  sheet.classList.toggle('reads-long', canScroll)
+  if (canScroll) body.tabIndex = 0
+  else body.removeAttribute('tabindex')
+})
+watchHeight.observe(body)
+watchHeight.observe(body.querySelector('.product-facts')!)
+watchHeight.observe(body.querySelector('#product-description')!)
+
+function resetMotion() {
+  drag = undefined
+  sheet.classList.remove('entering', 'dragging', 'returning', 'leaving')
+  sheet.style.removeProperty('--pull')
+}
+
+function present(button: HTMLButtonElement) {
+  if (current === button && !sheet.classList.contains('leaving')) return
+  current = button
+  resetMotion()
+  populate(button)
+  if (!sheet.open) {
+    const root = document.documentElement
+    // Compensate only for desktop scrollbars that actually take up space.
+    root.style.paddingRight = (innerWidth - root.clientWidth) + 'px'
+    root.classList.add('has-product')
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) sheet.classList.add('entering')
+    sheet.showModal()
+  }
+  panel.scrollTop = body.scrollTop = 0
+  closeButton.focus({ preventScroll: true })
+}
+
+function restoreCatalog() {
+  if (!current) return
+  const button = current
+  current = undefined
+  resetMotion()
+  document.title = catalogTitle
+  const root = document.documentElement
+  root.classList.remove('has-product')
+  root.style.removeProperty('padding-right')
+  if (sheet.open) sheet.close()
+  refresh()
+  const card = button.closest<HTMLElement>('.offer')!
+  if (card.hidden) focusAfterRemoval(card)
+  else button.focus({ preventScroll: true })
+}
+
+async function leave() {
+  if (!current || sheet.classList.contains('leaving')) return
+  sheet.classList.remove('entering', 'dragging', 'returning')
+  sheet.classList.add('leaving')
+  const motion = sheet.getAnimations().find(a => a instanceof CSSAnimation && a.animationName === 'sheet-out')
+  if (motion) await motion.finished.catch(() => {})
+  if (sheet.classList.contains('leaving')) restoreCatalog()
+}
+
+// A real history entry lets phone Back dismiss the sheet and Forward reopen it.
+// Opening a shared link creates a local catalog entry beneath it exactly once.
+function openRoute(hash: string) {
+  history.pushState({ forma: hash }, '', hash)
+  present(triggers.get(hash)!)
+}
+
+function syncRoute() {
+  const button = triggers.get(location.hash)
+  if (button) present(button)
+  else void leave()
+}
+
+function dismiss() {
+  if (!current || sheet.classList.contains('leaving')) return
+  if (history.state?.forma === location.hash) {
+    history.back()
+  } else {
+    history.replaceState(history.state, '', location.pathname + location.search)
+  }
+  void leave()
+}
+
+for (const button of document.querySelectorAll<HTMLButtonElement>('.product-open')) {
+  const hash = '#product/' + button.closest<HTMLElement>('.offer')!.dataset.offer
+  triggers.set(hash, button)
+  button.addEventListener('click', () => openRoute(hash))
+}
+window.addEventListener('popstate', syncRoute)
+window.addEventListener('hashchange', syncRoute)
+closeButton.addEventListener('click', dismiss)
+sheet.addEventListener('cancel', (event) => {
+  event.preventDefault()
+  dismiss()
+})
+sheet.addEventListener('close', () => {
+  if (!sheet.open && current) dismiss()
+})
+sheet.addEventListener('click', (event) => {
+  if (event.target === sheet) dismiss()
+})
+
+// The art doubles as a generous drag handle. Scrolling the information, pinch
+// zoom, the close target and desktop selection remain native browser gestures.
+let drag: { id: number; y: number; time: number; offset: number } | undefined
+stage.addEventListener('pointerdown', (event) => {
+  if (!event.isPrimary || event.button !== 0 || sheet.classList.contains('leaving')) return
+  if (getComputedStyle(stage).touchAction === 'auto') return
+  stage.setPointerCapture(event.pointerId)
+  drag = { id: event.pointerId, y: event.clientY, time: event.timeStamp, offset: 0 }
+})
+// Chromium can treat a fast swipe as a scroll fling and consume the next
+// card tap to stop it. Only the sheet handle owns this one-finger gesture.
+stage.addEventListener('touchmove', (event) => {
+  if (drag && event.touches.length === 1 && event.cancelable) event.preventDefault()
+}, { passive: false })
+stage.addEventListener('pointermove', (event) => {
+  if (!drag || event.pointerId !== drag.id) return
+  drag.offset = Math.max(0, event.clientY - drag.y)
+  if (!drag.offset && !sheet.classList.contains('dragging')) return
+  sheet.classList.remove('entering', 'returning')
+  sheet.classList.add('dragging')
+  sheet.style.setProperty('--pull', drag.offset + 'px')
+})
+function release(event: PointerEvent) {
+  if (!drag || drag.id !== event.pointerId) return
+  const { offset, time } = drag
+  drag = undefined
+  const speed = offset / Math.max(event.timeStamp - time, 1)
+  if (event.type === 'pointerup' && (offset > sheet.offsetHeight * .18 || (offset > 36 && speed > .55))) {
+    dismiss()
+  } else if (sheet.classList.contains('dragging')) {
+    sheet.classList.remove('dragging')
+    sheet.classList.add('returning')
+    sheet.style.removeProperty('--pull')
+    const returning = sheet.getAnimations().find(a => a instanceof CSSTransition && a.transitionProperty === 'transform')
+    if (!returning) sheet.classList.remove('returning')
+  }
+}
+// Completing a short pull must never restart the entrance animation.
+sheet.addEventListener('animationend', (event) => {
+  if (event.animationName === 'sheet-in') sheet.classList.remove('entering')
+})
+sheet.addEventListener('transitionend', (event) => {
+  if (event.target === sheet) sheet.classList.remove('returning')
+})
+stage.addEventListener('pointerup', release)
+stage.addEventListener('pointercancel', release)
+stage.addEventListener('lostpointercapture', release)
+
+// Local review only. Selection lives until the tab is reloaded.
+const grid = document.querySelector('.grid')!
+const cards = Array.from(grid.querySelectorAll<HTMLElement>('.offer'))
+const categories = document.querySelectorAll<HTMLButtonElement>('[data-topic]')
+const saved = new Set<HTMLElement>()
+const bag = new Set<HTMLElement>()
+const savedButton = document.querySelector<HTMLButtonElement>('.saved')!
+const bagButton = document.querySelector<HTMLButtonElement>('.bag')!
+const header = document.querySelector<HTMLElement>('.sky')!
+const home = header.querySelector<HTMLButtonElement>('.brand')!
+const masthead = document.querySelector<HTMLElement>('.masthead')!
+const find = document.querySelector<HTMLButtonElement>('.find')!
+const back = document.querySelector<HTMLButtonElement>('.search-back')!
+const search = document.querySelector<HTMLInputElement>('.search input')!
+const clear = document.querySelector<HTMLButtonElement>('.search .clear')!
+const marker = document.querySelector<HTMLElement>('.marker')!
+const sort = document.querySelector<HTMLButtonElement>('.sort')!
+const ordering = document.querySelector<HTMLElement>('.ordering')!
+const options = document.querySelector<HTMLElement>('#sort-options')!
+const choices = Array.from(options.querySelectorAll('button'))
+const empty = document.querySelector<HTMLElement>('.empty')!
+const browse = empty.querySelector('button')!
+const announcement = document.querySelector<HTMLElement>('.announcement')!
+const total = document.querySelector<HTMLElement>('.subtotal')!
+const sheetAdd = sheet.querySelector<HTMLButtonElement>('.sheet-add')!
+const title = document.querySelector('h1')!
+const amount = (card: HTMLElement) => Number(card.querySelector('strong')!.textContent)
+const nameOf = (card: HTMLElement) => card.querySelector('h2')!.textContent!
+let topic = 'All'
+
+function syncBagLabel() {
+  const added = bag.has(current!.closest('.offer')!)
+  sheet.querySelector<HTMLElement>('.price-label')!.hidden = added
+  sheet.querySelector<HTMLElement>('.in-bag')!.hidden = !added
+  sheetAdd.querySelector('span')!.textContent = added ? 'Remove' : 'Add to bag'
+  sheetAdd.setAttribute('aria-label', added ? 'Remove from bag' : 'Add to bag')
+  sheetAdd.setAttribute('aria-pressed', String(added))
+}
+
+function showEmpty(hasQuery: boolean) {
+  const inBag = topic === 'Bag'
+  const title = hasQuery ? 'No matches' : inBag ? 'Your bag is empty' : 'Nothing saved yet'
+  const hint = hasQuery ? 'Try a different name or browse all subscriptions.'
+    : inBag ? 'Tap + on a subscription to add it here.' : 'Tap the heart on a subscription to find it here later.'
+  empty.querySelector('h2')!.textContent = title
+  empty.querySelector('p')!.textContent = hint
+  empty.querySelectorAll('svg').forEach((icon, i) => {
+    icon.style.display = i === (hasQuery ? 2 : inBag ? 0 : 1) ? '' : 'none'
+  })
+  announcement.textContent = title
+}
+
+function refresh() {
+  const query = search.value.trim().toLowerCase()
+  clear.hidden = !search.value
+  const list = topic === 'Bag' ? bag : topic === 'Saved' ? saved : null
+  let count = 0
+  for (const card of cards) {
+    const match = list ? list.has(card) : topic === 'All' || topic === card.dataset.category
+    const name = nameOf(card)
+    card.hidden = !match || !(name + ' ' + card.dataset.category).toLowerCase().includes(query)
+    if (!card.hidden) count++
+    const heart = card.querySelector('button.favorite')!
+    heart.setAttribute('aria-pressed', String(saved.has(card)))
+    const add = card.querySelector('button.add')!
+    const added = bag.has(card)
+    const removing = list === bag && added
+    add.toggleAttribute('data-remove', removing)
+    add.setAttribute('aria-pressed', String(added))
+    add.setAttribute('aria-label', added ? 'Remove ' + name + ' from bag' : 'Add ' + name + ' to bag')
+    add.querySelector('span')!.textContent = removing ? 'Remove' : added ? 'Added' : 'Add'
+  }
+
+  categories.forEach((btn, index) => {
+    if (topic === btn.dataset.topic) {
+      btn.setAttribute('aria-current', 'true')
+      marker.style.setProperty('--position', String(index))
+    } else btn.removeAttribute('aria-current')
+  })
+  marker.hidden = !!list
+  savedButton.setAttribute('aria-pressed', String(list === saved))
+  bagButton.setAttribute('aria-pressed', String(list === bag))
+  const badge = bagButton.querySelector('b')!
+  badge.hidden = !bag.size
+  if (badge.textContent !== String(bag.size)) {
+    badge.textContent = String(bag.size)
+    if (bag.size && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+      badge.animate(
+        { transform: ['scale(.85)', 'scale(1.1)', 'scale(1)'] },
+        { duration: 210, easing: 'ease-out' },
+      )
+    }
+  }
+  bagButton.setAttribute('aria-label', 'Bag, ' + bag.size + (bag.size === 1 ? ' item' : ' items'))
+  title.textContent = query ? 'Results' : topic === 'All' ? 'Subscriptions' : topic
+  search.placeholder = topic === 'All' ? 'Search apps and tools' : 'Search in ' + topic
+  search.setAttribute('aria-label', search.placeholder)
+  empty.hidden = !!count
+  if (!count) showEmpty(!!query)
+  else announcement.textContent = count + (count === 1 ? ' subscription' : ' subscriptions') +
+    (topic === 'All' ? '' : ' in ' + topic)
+  total.hidden = list !== bag || !bag.size || !!query
+  total.querySelector('strong')!.textContent = [...bag].reduce((sum, el) => sum + amount(el), 0).toFixed(2) + ' USDT'
+  ordering.hidden = count < 2
+  document.querySelector<HTMLElement>('.guide')!.hidden = !!list || !!query
+}
+
+function select(value: string, position = 0) {
+  topic = value
+  search.value = ''
+  masthead.classList.remove('searching')
+  find.setAttribute('aria-expanded', 'false')
+  refresh()
+  window.scrollTo(0, position)
+}
+
+// Checking a bag mid-scroll should not cost the shopper their place.
+let browsing = { topic: 'All', scroll: 0 }
+function openList(next: 'Bag' | 'Saved') {
+  if (topic === next) return select(browsing.topic, browsing.scroll)
+  if (topic !== 'Bag' && topic !== 'Saved') browsing = { topic, scroll: scrollY }
+  select(next)
+}
+function updateEdge() {
+  header.classList.toggle('raised', scrollY > 1)
+}
+updateEdge()
+window.addEventListener('scroll', updateEdge, { passive: true })
+
+// A removal can also happen inside the detail sheet. Stay near the same
+// position in the current sort order, including after taking out the last item.
+function focusAfterRemoval(card: HTMLElement) {
+  const order = Array.from(grid.querySelectorAll<HTMLElement>('.offer'))
+  const index = order.indexOf(card)
+  const next = order.slice(index + 1).find(item => !item.hidden)
+    ?? order.slice(0, index).reverse().find(item => !item.hidden)
+  const target = next?.querySelector<HTMLButtonElement>('.product-open') ?? browse
+  target.focus({ preventScroll: true })
+}
+
+function toggle(list: Set<HTMLElement>, card: HTMLElement) {
+  const removed = list.delete(card)
+  if (!removed) list.add(card)
+  const name = nameOf(card)
+  refresh()
+  if (card.hidden) focusAfterRemoval(card)
+  announcement.textContent = name + (list === bag
+    ? removed ? ' removed from bag' : ' added to bag'
+    : removed ? ' removed from saved' : ' saved')
+}
+for (const card of cards) {
+  card.querySelector('.favorite')!.addEventListener('click', () => toggle(saved, card))
+  card.querySelector('.add')!.addEventListener('click', () => toggle(bag, card))
+}
+sheetAdd.addEventListener('click', () => {
+  const card = current!.closest<HTMLElement>('.offer')!
+  if (!bag.delete(card)) bag.add(card)
+  syncBagLabel()
+})
+for (const btn of categories) btn.addEventListener('click', () => select(btn.dataset.topic!))
+home.addEventListener('click', () => select('All'))
+savedButton.addEventListener('click', () => openList('Saved'))
+bagButton.addEventListener('click', () => openList('Bag'))
+browse.addEventListener('click', () => {
+  select('All')
+  categories[0].focus({ preventScroll: true })
+})
+
+// Keep a mobile query visible across product visits and orientation changes.
+function expandSearch() {
+  masthead.classList.add('searching')
+  find.setAttribute('aria-expanded', 'true')
+}
+function closeSearch() {
+  select(topic)
+  if (find.offsetWidth) find.focus({ preventScroll: true })
+  else search.blur()
+}
+find.addEventListener('click', () => {
+  window.scrollTo(0, 0)
+  expandSearch()
+  search.focus({ preventScroll: true })
+})
+back.addEventListener('click', closeSearch)
+search.addEventListener('focus', expandSearch)
+search.addEventListener('input', () => {
+  refresh()
+  if (scrollY) window.scrollTo(0, 0)
+})
+search.addEventListener('keydown', event => {
+  if (event.isComposing) return
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    closeSearch()
+  }
+  if (event.key === 'Enter') {
+    if (search.value.trim()) search.blur()
+    else closeSearch()
+  }
+})
+clear.addEventListener('click', () => {
+  search.value = ''
+  refresh()
+  search.focus({ preventScroll: true })
+})
+
+// The sort choices are ordinary buttons, with visible current state and
+// optional arrow-key navigation. Never reorder products just by opening it.
+function closeOptions(returnFocus = false) {
+  options.hidden = true
+  sort.setAttribute('aria-expanded', 'false')
+  if (returnFocus) sort.focus({ preventScroll: true })
+}
+sort.addEventListener('click', () => {
+  if (!options.hidden) return closeOptions()
+  options.hidden = false
+  sort.setAttribute('aria-expanded', 'true')
+  options.querySelector<HTMLButtonElement>('[aria-pressed=true]')!.focus({ preventScroll: true })
+})
+choices.forEach((choice, i) => choice.addEventListener('click', () => {
+  const ordered = cards.slice()
+  if (i === 1) ordered.sort((a,b) => amount(a) - amount(b))
+  if (i === 2) ordered.sort((a,b) => amount(b) - amount(a))
+  if (i === 3) ordered.sort((a,b) => nameOf(a).localeCompare(nameOf(b), 'en'))
+  grid.append(...ordered)
+  choices.forEach(btn => btn.setAttribute('aria-pressed', String(choice === btn)))
+  sort.classList.toggle('chosen', i !== 0)
+  sort.querySelector('span')!.textContent = ['Sort', 'Price ↑', 'Price ↓', 'A–Z'][i]
+  sort.setAttribute('aria-label', i ? 'Sort subscriptions, ' + choice.textContent : 'Sort subscriptions')
+  announcement.textContent = 'Sorted by ' + choice.textContent
+  closeOptions(true)
+}))
+ordering.addEventListener('click', event => {
+  if (event.target === ordering) closeOptions(true)
+})
+ordering.addEventListener('keydown', event => {
+  if (options.hidden) return
+  if (event.key === 'Escape') return closeOptions(true)
+  if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
+  event.preventDefault()
+  const delta = event.key === 'ArrowUp' ? -1 : 1
+  const index = choices.indexOf(document.activeElement as HTMLButtonElement)
+  choices[(index + delta + choices.length) % choices.length].focus()
+})
+for (const event of ['pointerdown', 'focusin']) {
+  document.addEventListener(event, e => {
+    if (!options.hidden && !ordering.contains(e.target as Node)) closeOptions()
+  })
+}
+refresh()
+
+const initialHash = location.hash
+if (triggers.has(initialHash) && history.state?.forma !== initialHash) {
+  history.replaceState(history.state, '', location.pathname + location.search)
+  openRoute(initialHash)
+} else {
+  syncRoute()
+}

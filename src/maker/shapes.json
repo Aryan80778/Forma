@@ -1,0 +1,386 @@
+{
+  "render": {
+    "mask": "AAAfAMA/AOB/AOD/APD/APD/APD/APj/APj/APx/AP4/gf8f/x8A/w8A/w8A/w8A/w8A/w8A/w8A/w8A/w8A/w8A/w8A/w8A",
+    "color": [
+      8,
+      9,
+      11
+    ]
+  },
+  "replit": {
+    "mask": "/AcA/A8A/A8A/A8A/A8A/A8A/A8A/A8AAPA/APA/APA/APA/APA/APA/APA/APA//A8A/A8A/A8A/A8A/A8A/A8A/A8A/AcA",
+    "color": [
+      253,
+      84,
+      2
+    ]
+  },
+  "openai": {
+    "mask": "gB8AwPkDYPAPIDgYMA4wOIMxPuEjNjkuM384M+dgMYFDM4HH44HMwoGMDufMHP7MdJxsxIc8jMEcDHAMGBwE8A8GwJ8DAPgB",
+    "color": [
+      15,
+      16,
+      18
+    ]
+  },
+  "claude": {
+    "mask": "wAAAwGEAwGEAwGEcgGMeHCMPPDcHeLYH4P8DwP9BAP//P/4//v8BAP5/gP/84P0BcPYDONMPiJkZgJkTwBgDYBgGABgAAAgA",
+    "color": [
+      217,
+      119,
+      87
+    ]
+  },
+  "gemini": {
+    "mask": "ABgAABgAABgAADwAADwAAH4AAP8AgP8BwP8D4P8H+P8f////////+P8f4P8HwP8DgP8BAP8AAH4AADwAADwAABgAABgAABgA",
+    "color": [
+      94,
+      138,
+      174
+    ]
+  },
+  "spotify": {
+    "mask": "AH4AwP8D4P8H8P8P+P8f/P8//vl/DgB+DwBw///g///3HwD/Hw/8///4//n/HgB//j9+/v9+/P8/+P8f8P8P4P8HwP8DAH4A",
+    "color": [
+      30,
+      215,
+      96
+    ]
+  },
+  "figma": {
+    "mask": "wP8D4P8H8P8P8P8P8P8P8P8P4P8HwP8DwM8D4O8H8P8P8P8P8P8P8P8P4O8HwM8DwA8A4A8A8A8A8A8A8A8A8A8A4AcAwAMA",
+    "color": [
+      140,
+      124,
+      145
+    ]
+  },
+  "cursor": {
+    "mask": "ABgAAH4AgP8BwP8D8P8P/P8/BgBgDgBgPgBg/gBw/gF4/gd4/g98/g98/g9+/g9+/g9//o9//I8/8M8PwM8DgO8BAH4AABgA",
+    "color": [
+      16,
+      17,
+      19
+    ]
+  },
+  "perplexity": {
+    "mask": "AAAAMBgMcBgOsBgLMJkJMFoIMDwI/P9/BDxgBH5gBNtghJlhxBhjJBhmNBhsNBhsPBhsPDx8MH4MMNsMsBgNcBgOMBgMABgA",
+    "color": [
+      16,
+      16,
+      18
+    ]
+  },
+  "notion": {
+    "mask": "AP4D/j8GBwAYDwAwH/7/////PwDAHwDAHwDPHx/GHx7GHz7GH37GH3bGH+bGH+bHH8bHH8bHH4bHHg/DHADAGAD88P//4H8A",
+    "color": [
+      16,
+      17,
+      19
+    ]
+  },
+  "firefly": {
+    "mask": "ADwAAP4AAP8BgP8BgP8DwP8DwP8D4PcH4PcD8PcH8OcP+OMf+OEP+MEP/ME//MA//oA/fowf/x8//x9//x9//z8+/h8s/A8A",
+    "color": [
+      235,
+      15,
+      0
+    ]
+  },
+  "copilot": {
+    "mask": "AAAAAAAAAAAAgP8BwP8DIDwEEDwIGDwYGDwYGDwYOGYc/sN/HgB4HwD4H0L4H2P4H0L4HgB4HAA48AAPgP8DAH4AAAAAAAAA",
+    "color": [
+      15,
+      16,
+      19
+    ]
+  },
+  "youtube": {
+    "mask": "AAAAAAAAAAAAAAAA/v9//v9///////////////P//+P//4P//4P//+P///P//////////////v9//v9/AAAAAAAAAAAAAAAA",
+    "color": [
+      255,
+      0,
+      51
+    ]
+  },
+  "dropbox": {
+    "mask": "AAAAAAAAYAAG+IEf/MM//////MM/+IEfYAAGAAAA8AAP+IEf/ud//////MM/+JkfYH4GgP8BwP8DAP8AAH4AABgAAAAAAAAA",
+    "color": [
+      0,
+      97,
+      255
+    ]
+  },
+  "grok": {
+    "mask": "AAAAAAAAAAAAAHwgAP8RwP8Y4AEc4AAecAAfMIAdMMAYOCAYOBAYOAAYMAAccAAccAAOcAAPMMYHGP8DAP4AAAAAAAAAAAAA",
+    "color": [
+      16,
+      17,
+      19
+    ]
+  },
+  "lovable": {
+    "mask": "4AMA+A8A/B8A/h8A/z8A/z8A/z8A/z8A/z8A/38A//8P//8f//8///9///////////////////////////9///8///8f//8H",
+    "color": [
+      211,
+      97,
+      142
+    ]
+  },
+  "adobe": {
+    "mask": "AAAAAAAA/4H//wD//wD/fwD+fwD+PwD8PwD8PwD8Hxj4Hxj4DxjwDzzwBzzgB37gB37gA//AA/DAAeCAAeCBAMABAAAAAAAA",
+    "color": [
+      235,
+      16,
+      0
+    ]
+  },
+  "applemusic": {
+    "mask": "+P8f/P8//v9//////x/8/wH8/wH8/wH8//H9///9///9///9///9///9/3/8/x78Px7+Hx7+H/7/H////////v9//P8/+P8f",
+    "color": [
+      250,
+      35,
+      59
+    ]
+  },
+  "capcut": {
+    "mask": "AAAAAAAAAAAA//+H///v////BwD/H4A/f+AP/vkD+P8B4H8A4H8A+P8B/PkDf+APH4A/BwD////////v//+H/v8DAAAAAAAA",
+    "color": [
+      16,
+      17,
+      19
+    ]
+  },
+  "cloudflare": {
+    "mask": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAPwAAP4BAP8D8P8D8P8b+P8//P95/v/4///8///////+AAAAAAAAAAAAAAAAAAAAAAAA",
+    "color": [
+      245,
+      137,
+      35
+    ]
+  },
+  "codex": {
+    "mask": "/P8//v9//////////////////////////////////////////////////////////////////////////////////v9//P8/",
+    "color": [
+      200,
+      208,
+      255
+    ]
+  },
+  "deepseek": {
+    "mask": "AAAAAAAAAAAAAAgB8A8D+A/H/B///j9+/3888/8Ng98PA78PAz4PA/wHBvgHBvgDDvEDHOcB+M8H8D8AwB8AAAAAAAAAAAAA",
+    "color": [
+      77,
+      107,
+      254
+    ]
+  },
+  "discord": {
+    "mask": "AAAAAAAAAAAA4IEH8P8P+P8f/P8//P8//v9//v9//v9/Pzz8Pzz8Pzz8Pzz8////////////Pv98fAA+cAAOAAAAAAAAAAAA",
+    "color": [
+      88,
+      101,
+      242
+    ]
+  },
+  "duolingo": {
+    "mask": "/P8//v9/x//js//Ndf+u/n5//r1/jsNxA//gQ37E437O837O837P8wDPYzzGA37Ajxhx/oF/eUKeh//h/////////v9//P8/",
+    "color": [
+      88,
+      204,
+      1
+    ]
+  },
+  "elevenlabs": {
+    "mask": "4MMH4MMH4MMH4MMH4MMH4MMH4MMH4MMH4MMH4MMH4MMH4MMH4MMH4MMH4MMH4MMH4MMH4MMH4MMH4MMH4MMH4MMH4MMH4MMH",
+    "color": [
+      16,
+      17,
+      19
+    ]
+  },
+  "framer": {
+    "mask": "8P8P4P8PwP8PgP8PAP8PAP4PAPwPAPgP8B8A8D8A8H8A8P8A8P8B8P8D8P8H8P8P8A8A4A8AwA8AgA8AAA8AAA4AAAwAAAgA",
+    "color": [
+      0,
+      85,
+      255
+    ]
+  },
+  "github": {
+    "mask": "AP8AwP8D4P8H8P8P+P8fvP89HgB4HgB4HgB4HwD4HwD4DwDwDwDwHwD4HwD4HwD4PgB87oB/zIE/nIE/OIAf8IEP4IEHgIEB",
+    "color": [
+      16,
+      17,
+      19
+    ]
+  },
+  "google": {
+    "mask": "AP4AwP8D4P8P8P8P+P8H/AEDfgAAPgAAPgAAHwAAH/D/H/D/H/D/H/D/HwD4PgD4PgB8fgB+/AE/+P8/8P8f4P8PwP8DAP4A",
+    "color": [
+      137,
+      131,
+      107
+    ]
+  },
+  "grammarly": {
+    "mask": "AP8AwP8D8P8P+P8f/AA/fAA+Pn58Hv9/j///z///z///x3/gxz/gz//zz//zj//xH/94P358fwA+/wA///8f//8P//8D//8A",
+    "color": [
+      2,
+      126,
+      111
+    ]
+  },
+  "hostinger": {
+    "mask": "BAACDAAPPAA/fAA/fAA/fAA/fAA/fAA+/P84/P8j/P8HAAAAAAAA8P8/xP8/HP8/fAA/fAA/fAA/fAA/fAA+eAA8YAAwAAAg",
+    "color": [
+      103,
+      61,
+      230
+    ]
+  },
+  "kling": {
+    "mask": "AAAAgP8B4P8H8P8H+P8H/AcH/gMG/gEG/wAEfwAEfwAEPgAcOAB8IAD+IAD+IAD/YIB/YMB/4OA/4P8f4P8P4P8HgP8BAAAA",
+    "color": [
+      31,
+      203,
+      189
+    ]
+  },
+  "linear": {
+    "mask": "AH8AwP8D4P8H8P8P+P8f8P8/5v9/zv9/nP9/OP//c/7/5/z/zvn/nPP/OOf/c85/5px/zjl/nHM+OOcceM4J4JwDwDkDADEA",
+    "color": [
+      94,
+      106,
+      210
+    ]
+  },
+  "loom": {
+    "mask": "ABgAQBgD4BgHwJkDwJkDhNshnv95fP8++Ocf4IEHwIED/wD//wD/wIED4IEH+OcffP8+nv95hNshwJkDwJkD4BgHQBgDABgA",
+    "color": [
+      98,
+      93,
+      245
+    ]
+  },
+  "microsoft": {
+    "mask": "/+f//+f//+f//+f//+f//+f//+f//+f//+f//+f//+f/AAAAAAAA/+f//+f//+f//+f//+f//+f//+f//+f//+f//+f//+f/",
+    "color": [
+      156,
+      154,
+      68
+    ]
+  },
+  "midjourney": {
+    "mask": "AAAAAAAAGAAAMAAAkAAAAA0AIDIAIHQAIKgAAFABABABIKACIIAEIEAFAEAJ0F8KEEAIAAA//AcQBAAIDMM7YRjGAAAAAAAA",
+    "color": [
+      14,
+      15,
+      17
+    ]
+  },
+  "mistral": {
+    "mask": "AAAAAAAAAAAAeAAeeAAeeAAeeAAe+MMf+MMf+MMf+P8f+P8f+P8f+P8feDweeDweeDwe/8P//8P//8P//8P/AAAAAAAAAAAA",
+    "color": [
+      245,
+      103,
+      3
+    ]
+  },
+  "n8n": {
+    "mask": "AAAAAAAAAAAAAAAAAAAAAAAAAABwAADYAMCPBGHYjydw8TwA+TwAjiMMAGAeAMAzAAASAAAcAAAAAAAAAAAAAAAAAAAAAAAA",
+    "color": [
+      234,
+      74,
+      112
+    ]
+  },
+  "netflix": {
+    "mask": "4MMHwMcHwMcH4McH4M8H4M8H4M8H4N8H4N8H4P8H4P8H4P8H4P8H4P8H4P8H4PsH4PsH4PMH4PMH4PMH4OMH4OMD4OMD4MMH",
+    "color": [
+      229,
+      9,
+      20
+    ]
+  },
+  "nordvpn": {
+    "mask": "AAAAAAAAAH4AgP8B4P8H8P8P+P8f/P8//P8//v9//ud//+f//8P/f4L+fwD+PwD8HwD4HwD4DgBwDgBwBAAgBAAgAAAAAAAA",
+    "color": [
+      70,
+      135,
+      255
+    ]
+  },
+  "poe": {
+    "mask": "AAAAAAAA8P8B+P8D+P8DBgAMBwAcx3Ecx3Fcx3Fcx2DcBwDcCADi+P+7+P+P+P91uP8X2P8TQP4PYAEAgAAAwAAAAAAAAAAA",
+    "color": [
+      63,
+      39,
+      82
+    ]
+  },
+  "qwen": {
+    "mask": "AB4AAD8AAD8AgP8fgP8/wP8/jP8/nv8fPwAAfwAAfgAe/gA+/AA//IF/+IP/+MP//Mf//Od//OcH+PMHAPgDAPgBAPABAPAA",
+    "color": [
+      8,
+      45,
+      255
+    ]
+  },
+  "sora": {
+    "mask": "/P8//v9//////////////////////////////////////////////////////////////////////////////////v9//P8/",
+    "color": [
+      69,
+      124,
+      189
+    ]
+  },
+  "suno": {
+    "mask": "AMAHAOAPAPAfAPg/APg/APx/APx/APx/AP7/AP7/AP7/AP7//38A/38A/38A/38A/j8A/j8A/j8A/B8A/B8A+A8A8AcA4AMA",
+    "color": [
+      16,
+      17,
+      19
+    ]
+  },
+  "supabase": {
+    "mask": "AAwAAA4AAA8AgA8AgA8AwA8A4A8A8A8A+B8A+P///P///v////9///8///8fAPgfAPAPAPAHAPADAPABAPABAPAAAHAAADAA",
+    "color": [
+      30,
+      172,
+      118
+    ]
+  },
+  "telegram": {
+    "mask": "AH4AwP8D4P8H8P8P+P8f/P8//v9//v9+/h98/wf+/yH+PxD+Hwz+Pwb+/wP+/gd//h9//j9//P8/+P8f8P8P4P8HwP8DAH4A",
+    "color": [
+      0,
+      136,
+      204
+    ]
+  },
+  "vercel": {
+    "mask": "AAAAAAAAABgAABgAADwAADwAAH4AAH4AAP8AgP8BgP8BwP8DwP8D4P8H4P8H8P8P+P8f+P8f/P8//P8//v9//v9/AAAAAAAA",
+    "color": [
+      16,
+      17,
+      19
+    ]
+  },
+  "webflow": {
+    "mask": "AAAAAAAAAAAAAAAAAAAAPz7/Pz9/P78/v78///8f//8f4P8P+P8P//8H//8H//sD//kDf/wBH/wBA/4BAAAAAAAAAAAAAAAA",
+    "color": [
+      20,
+      110,
+      245
+    ]
+  },
+  "windsurf": {
+    "mask": "AAAAAAAAAAAAAAAAAAAAARzAAT7gAz7gB37gB/7gD/JgHuIhPMIjOIMn+IM/8AM/4AM+4AM+wAEcAAAAAAAAAAAAAAAAAAAA",
+    "color": [
+      15,
+      16,
+      18
+    ]
+  }
+}

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#f6f8ff" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta
+      name="description"
+      content="Explore a sample collection of software and AI subscriptions. Demo store with simulated purchases."
+    />
+    <link rel="icon" href="/forma.svg" type="image/svg+xml" />
+    <title>Forma — Subscriptions</title>
+    <script>
+      const route = location.pathname.split('/')[1]
+      const theme =
+        route === 'prism'
+          ? 'prism'
+          : ['sola', 'relay'].includes(route)
+            ? 'sola'
+            : route === 'original'
+              ? 'original'
+              : 'refined'
+      document.documentElement.classList.add(theme)
+      if (['', 'forma', 'forma-enhanced'].includes(route)) {
+        document.documentElement.classList.add('enhanced')
+        document.querySelector('meta[name="theme-color"]').content = '#f6f8fc'
+        document.title = 'Forma — AI & software subscriptions'
+      } else if (['forma-v2', 'studio'].includes(route)) {
+        document.documentElement.classList.add('version-two')
+        if (route === 'studio') document.documentElement.classList.add('editor')
+        document.title =
+          route === 'studio' ? 'Card Studio · Forma V2' : 'Forma Version 2 — Subscriptions'
+      } else if (theme === 'prism') {
+        document.querySelector('meta[name="theme-color"]').content = '#ffffff'
+        document.querySelector('[rel=icon]').href = '/prism.svg'
+        document.title = 'Prism — Subscriptions'
+      } else if (theme === 'sola') {
+        document.querySelector('meta[name="theme-color"]').content = '#fffcf5'
+        document.querySelector('[rel=icon]').href = '/sola.svg'
+        document.title = 'Sola — Subscriptions'
+      } else if (theme === 'original') {
+        document.querySelector('meta[name="theme-color"]').content = '#ffffff'
+        document.title = 'Forma Original — Subscriptions'
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

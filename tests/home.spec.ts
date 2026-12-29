@@ -1,0 +1,367 @@
+import { expect, test } from '@playwright/test'
+import { audit, phone, serveBuild } from './app'
+import { catalog, categories } from '../src/catalog'
+import { subscriptions } from '../src/home/selection'
+
+serveBuild()
+test.use({ viewport: phone, isMobile: true, hasTouch: true })
+test.setTimeout(160000)
+
+test('Both home links open the same catalog with working categories', async ({ page }) => {
+  const scripts: string[] = []
+  page.on('request', (request) => {
+    if (request.resourceType() === 'script') scripts.push(request.url())
+  })
+  for (const url of ['/home/', '/']) {
+    const result = await page.goto(url)
+    expect(result?.ok()).toBe(true)
+    await expect(page.getByRole('main')).toBeVisible()
+    await expect(page.locator('nav button')).toHaveText([...categories])
+    const icons = await page.locator('nav button img').evaluateAll(async images => {
+      return Promise.all(images.map(async el => {
+        const image = el as HTMLImageElement
+        await image.decode()
+        return image.currentSrc
+      }))
+    })
+    expect(new Set(icons).size).toBe(categories.length)
+    await expect(page).toHaveTitle(/Forma by Satyam/)
+    await expect(page.getByRole('button', { name: 'Forma by Satyam, home' })).toBeVisible()
+    await expect(page.locator('header .byline')).toHaveText('by Satyam')
+    await expect(page.locator('footer .byline')).toHaveText('by Satyam')
+    await expect(page.locator('dialog')).toHaveCount(1)
+    await expect(page.locator('dialog')).not.toBeVisible()
+    await expect(page.locator('.product-open:enabled')).toHaveCount(16)
+    await expect(page.locator('.topics button:enabled')).toHaveCount(6)
+    await expect(page.locator('script[type=module]')).toHaveCount(1)
+    expect(scripts.every(url => new URL(url).origin === new URL(page.url()).origin)).toBe(true)
+    await expect(page.locator('h1')).toHaveText('Subscriptions')
+    await expect(page.getByRole('list', { name: 'Subscriptions' })).toHaveCount(1)
+    await expect(page.locator('main ul')).toHaveCount(1)
+    await expect(page.locator('main')).not.toContainText(
+      /Top picks|Under 10|More subscriptions|View all/i,
+    )
+    await expect(page.locator('img[src*="tags.webp"]')).toHaveCount(0)
+    const cards = await page.locator('main ul > .offer').evaluateAll((offers) =>
+      offers.map((el) => ({
+        id: el.getAttribute('data-offer'),
+        amount: el.querySelector('.price')?.textContent,
+        name: el.querySelector('h2')?.textContent,
+        term: el.querySelector('.validity')?.textContent,
+        method: el.querySelector('.method span:last-child')?.textContent,
+        panel: getComputedStyle(el.querySelector('.terms')!).backgroundColor,
+      })),
+    )
+    const ids = cards.map((item) => item.id)
+    expect(new Set(ids).size).toBe(ids.length)
+    expect(ids).toHaveLength(16)
+    const available = catalog.filter((item) => item.available).map((item) => item.id)
+    expect(new Set(ids)).toEqual(new Set([...available, 'apple-music']))
+    expect(cards).toEqual(
+      subscriptions.map((item) => ({
+        id: item.id,
+        amount: (item.price / 100).toFixed(2) + ' USDT',
+        name: item.name,
+        term: item.validity,
+        method: item.delivery,
+        panel: 'rgb(255, 255, 255)',
+      })),
+    )
+    expect(cards.filter((item) => item.name?.startsWith('ChatGPT'))).toHaveLength(3)
+    expect(subscriptions.filter((item) => item.price < 1000)).toHaveLength(4)
+  }
+})
+
+test('Artwork, reading order and pricing fit phone, wide and enlarged layouts', async ({
+  page,
+}) => {
+  await page.goto('/home/')
+  const count = await page.evaluate(async () => {
+    await document.fonts.ready
+    await Promise.all(
+      Array.from(document.images, (img) => {
+        img.loading = 'eager'
+        return img.decode()
+      }),
+    )
+    return Array.from(document.querySelectorAll<HTMLImageElement>('.picture img:first-child')).filter(
+      (img) => {
+        const mark = img.parentElement?.querySelector<HTMLImageElement>('.inlay')
+        return img.naturalWidth === 1250 && img.naturalHeight === 915 &&
+          mark?.currentSrc === img.currentSrc.replace(/\.webp$/, '.svg') &&
+          mark.naturalWidth === img.naturalWidth && mark.naturalHeight === img.naturalHeight
+      },
+    ).length
+  })
+  expect(count).toBe(16)
+  for (const [width, height] of [
+    [320, 720],
+    [360, 720],
+    [360, 800],
+    [386, 895],
+    [390, 844],
+    [412, 915],
+    [430, 932],
+    [600, 860],
+    [640, 360],
+    [800, 360],
+    [844, 390],
+    [932, 430],
+    [768, 1024],
+    [1024, 768],
+    [1440, 960],
+  ]) {
+    await page.setViewportSize({ width, height })
+    const failures = await page.evaluate(() => {
+      const issues: string[] = []
+      const root = document.documentElement
+      const q = (s: string) => document.querySelector(s)!.getBoundingClientRect()
+      const cards = Array.from(document.querySelectorAll<HTMLElement>('.offer'))
+      for (const size of [100, 112.5, 125, 150, 200]) {
+        root.style.fontSize = size + '%'
+        const add = (message: string) => issues.push(size + '% ' + message)
+        if (root.scrollWidth > innerWidth) add('page overflow')
+        if (q('.masthead .brand').right > q('.tools').left) add('brand and tools overlap')
+        const heading = q('h1')
+        const sort = q('.sort')
+        if (heading.right > sort.left && heading.bottom > sort.top) add('title and sort overlap')
+        if (innerWidth <= 430 && q('.offer').top > 430) add('navigation hides the first offer')
+        if (size === 100) {
+          const first = cards[0].getBoundingClientRect()
+          const firstRow = cards.filter((el) => el.getBoundingClientRect().top === first.top)
+          const wide = innerWidth >= 768 || (innerHeight <= 496 && innerWidth >= 640)
+          if (firstRow.length !== (wide ? 4 : 2)) add('unexpected columns')
+          if (cards[3].getBoundingClientRect().bottom > innerHeight) add('first four offers clipped')
+          if (first.top > 260 && innerWidth <= 430) add('phone header too tall')
+          if (
+            innerHeight >= 915 &&
+            innerWidth <= 430 &&
+            cards[5].getBoundingClientRect().bottom > innerHeight
+          ) add('third row clipped on tall phone')
+          for (const btn of document.querySelectorAll('.topics button, .sort, .favorite')) {
+            const box = btn.getBoundingClientRect()
+            if (box.width < 47.9 || box.height < 47.9) add('small target ' + btn.className)
+          }
+        }
+        for (const el of cards) {
+          const rect = (s: string) => el.querySelector(s)!.getBoundingClientRect()
+          const price = rect('.price'),
+            plus = rect('.add'),
+            name = rect('h2')
+          if (el.scrollWidth > el.clientWidth + 1) add('overflow ' + el.dataset.offer)
+          if (price.right > plus.left + 0.1) add('price and add overlap ' + el.dataset.offer)
+          if (rect('.price strong').bottom < rect('.price span').top) add('USDT wrapped')
+          if (rect('h2').height > parseFloat(getComputedStyle(el.querySelector('h2')!).fontSize) * 1.5)
+            add('name wrapped ' + el.dataset.offer)
+          if (plus.width < 47.9 || plus.height < 47.9) add('small add target')
+          if (name.top < rect('.picture').bottom || price.top < rect('.facts').bottom)
+            add('stack overlap')
+        }
+      }
+      root.style.removeProperty('font-size')
+      return issues
+    })
+    expect.soft(failures, width + 'px').toEqual([])
+    if (width <= 430) {
+      const first = page.locator('.offer').first()
+      const beforeSearch = await first.boundingBox()
+      await page.getByRole('button', { name: 'Search', exact: true }).tap()
+      await expect(page.getByRole('searchbox')).toBeFocused()
+      expect(await first.boundingBox(), width + 'px search layout').toEqual(beforeSearch)
+      await page.getByRole('button', { name: 'Close search' }).tap()
+    }
+  }
+  await page.setViewportSize(phone)
+  await audit(page)
+})
+
+test('Phone navigation, saved items and the local bag', async ({page}) => {
+  await page.goto('/home/')
+  const offers = page.locator('.offer:visible')
+  for (const topic of [...categories.slice(1), 'All']) {
+    await page.locator('[data-topic="' + topic + '"]').tap()
+    await expect(offers).toHaveCount(subscriptions.filter(x => topic === 'All' || x.category === topic).length)
+    await expect(page.locator('[aria-current=true]')).toHaveText(topic)
+  }
+  await page.locator('.find').tap()
+  await expect(page.locator('.search input')).toBeFocused()
+  await page.locator('.search input').fill('spotify')
+  await expect(offers).toHaveCount(1)
+  await offers.locator('.favorite').tap()
+  await offers.locator('.add').tap()
+  await page.getByRole('button', { name: 'Close search' }).tap()
+  await page.locator('.saved').tap()
+  await expect(offers).toHaveCount(1)
+  await page.locator('.bag').tap()
+  await expect(page.locator('.subtotal')).toContainText('24.90 USDT')
+  await offers.locator('.product-open').tap()
+  await page.locator('.sheet-add').tap()
+  await page.locator('.sheet-close').tap()
+  await expect(offers).toHaveCount(0)
+  await page.locator('[data-topic=All]').tap()
+  await page.locator('.sort').tap()
+  await page.getByRole('button', { name: 'Price low to high' }).tap()
+  await expect(offers.first().locator('strong')).toHaveText('7.90')
+})
+
+test('Add, confirmation and removal preserve the price, total and focus', async ({ page }) => {
+  await page.goto('/home/')
+  const first = page.locator('[data-offer="chatgpt-plus"]')
+  const second = page.locator('[data-offer="claude-pro"]')
+  const bag = page.locator('.bag')
+  const add = first.locator('.add')
+  const sheetAdd = page.locator('.sheet-add')
+  const price = page.locator('.sheet-total .price')
+  for (const width of [360, 390, 430, 1440]) {
+    await page.setViewportSize({ width, height: width === 360 ? 720 : 900 })
+    await add.tap()
+    await expect(add.locator('.tick')).toHaveCSS('opacity', '1')
+    await expect(add.locator('.plus')).toHaveCSS('opacity', '0')
+    await expect(bag).toHaveAccessibleName('Bag, 1 item')
+    await second.locator('.product-open').tap()
+    await expect(price).toHaveText('18.50 USDT')
+    await expect(page.locator('.price-label')).toBeVisible()
+    await sheetAdd.tap()
+    await expect(page.locator('.in-bag')).toBeVisible()
+    await expect(sheetAdd).toHaveAccessibleName('Remove from bag')
+    await expect(price).toHaveText('18.50 USDT')
+    await page.goBack()
+    await expect(bag).toHaveAccessibleName('Bag, 2 items')
+    await bag.tap()
+    await expect(page.locator('.subtotal')).toContainText('38.40 USDT')
+    await expect(add).toHaveAccessibleName('Remove ChatGPT Plus from bag')
+    await expect(add.locator('.tick')).toHaveCSS('opacity', '0')
+    await expect(add.locator('.plus')).toHaveCSS('opacity', '1')
+    await add.tap()
+    await expect(second.locator('.product-open')).toBeFocused()
+    await expect(page.locator('.subtotal')).toContainText('18.50 USDT')
+    await second.locator('.product-open').tap()
+    await sheetAdd.tap()
+    await expect(page.locator('.price-label')).toBeVisible()
+    await page.locator('.sheet-close').tap()
+    await expect(page.locator('.empty button')).toBeFocused()
+    await expect(bag.locator('b')).toBeHidden()
+    await bag.tap()
+    await expect(add).toHaveAccessibleName('Add ChatGPT Plus to bag')
+    await expect(add.locator('.plus')).toHaveCSS('opacity', '1')
+  }
+})
+
+test('Compact tools stay reachable and return to the browsing position', async ({ page }) => {
+  await page.goto('/home/')
+  await page.evaluate(() => document.fonts.ready)
+  for (const width of [320, 360, 390, 430]) {
+    await page.setViewportSize({ width, height: 844 })
+    const tools = page.locator('.tools button')
+    await expect(tools).toHaveCount(3)
+    for (const button of await tools.all()) {
+      const box = (await button.boundingBox())!
+      expect(box.width).toBeGreaterThanOrEqual(48)
+      expect(box.height).toBeGreaterThanOrEqual(48)
+    }
+    // Tap at the user's viewport coordinate. Locator auto-scroll can move
+    // the document before the sticky button receives its first pointer event.
+    const bag = (await page.locator('.bag').boundingBox())!
+    const touchBag = () => page.touchscreen.tap(bag.x + bag.width / 2, bag.y + bag.height / 2)
+    await page.evaluate(() => scrollTo(0, 640))
+    expect((await page.locator('.sky').boundingBox())!.y).toBe(0)
+    await touchBag()
+    await expect(page.locator('.empty h2')).toHaveText('Your bag is empty')
+    await expect(page.locator('.bag')).toHaveAttribute('aria-pressed', 'true')
+    expect(await page.evaluate(() => scrollY)).toBe(0)
+    await touchBag()
+    expect(await page.evaluate(() => scrollY)).toBe(640)
+    await page.locator('.masthead .brand').tap()
+    expect(await page.evaluate(() => scrollY)).toBe(0)
+    const initial = (await page.locator('.offer').first().boundingBox())!.y
+    await page.locator('.find').tap()
+    const field = page.getByRole('searchbox')
+    await expect(field).toBeFocused()
+    expect((await page.locator('.offer').first().boundingBox())!.y).toBe(initial)
+    await field.fill('not-a-product')
+    await expect(page.locator('.empty h2')).toHaveText('No matches')
+    await page.locator('.clear').tap()
+    await expect(field).toBeFocused()
+    await expect(page.locator('.offer:visible')).toHaveCount(16)
+    await field.press('Escape')
+    await expect(page.locator('.find')).toBeFocused()
+    await expect(field).toBeHidden()
+  }
+  await page.locator('.saved').tap()
+  await expect(page.locator('.empty h2')).toHaveText('Nothing saved yet')
+  await audit(page)
+  await page.getByRole('button', { name: 'Browse subscriptions' }).tap()
+  await expect(page.locator('h1')).toHaveText('Subscriptions')
+  await expect(page.locator('.offer:visible')).toHaveCount(16)
+})
+
+test('Sorting is explicit and reversible with touch and keyboard', async ({ page }) => {
+  await page.goto('/home/')
+  const names = page.locator('.offer:visible h2')
+  const initial = await names.allTextContents()
+  const sort = page.locator('button.sort')
+  const menu = page.locator('#sort-options')
+  await sort.tap()
+  await expect(menu).toBeVisible()
+  expect(await names.allTextContents()).toEqual(initial)
+  await page.touchscreen.tap(66, 253)
+  await expect(menu).toBeHidden()
+  await expect(page.locator('dialog')).toBeHidden()
+  await sort.press('Enter')
+  await expect(menu.locator('[aria-pressed=true]')).toBeFocused()
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('Enter')
+  await expect(sort).toBeFocused()
+  expect(await names.allTextContents()).toEqual([...initial].sort((a,b) => a.localeCompare(b, 'en')))
+  await sort.tap()
+  await menu.getByText('Price high to low').tap()
+  const amounts = (await page.locator('.offer .price strong').allTextContents()).map(Number)
+  expect(amounts).toEqual([...amounts].sort((a,b) => b-a))
+  await sort.tap()
+  await page.keyboard.press('Escape')
+  await expect(sort).toBeFocused()
+  await expect(menu).toBeHidden()
+  await page.setViewportSize({width: 1366, height: 768})
+  await expect(page.locator('.find')).toBeHidden()
+  await expect(page.getByRole('searchbox')).toBeVisible()
+  await sort.click()
+  await audit(page)
+  await menu.getByText('Recommended').click()
+  expect(await names.allTextContents()).toEqual(initial)
+  await page.setViewportSize({width: 320, height: 568})
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%' })
+  await sort.tap()
+  await expect(menu).toBeVisible()
+  for (const option of await menu.getByRole('button').all()) {
+    const area = (await option.boundingBox())!
+    expect(area.x).toBeGreaterThanOrEqual(0)
+    expect(area.x + area.width).toBeLessThanOrEqual(320)
+    expect(area.y).toBeGreaterThanOrEqual(0)
+    expect(area.y + area.height).toBeLessThanOrEqual(568)
+  }
+  await menu.getByText('Recommended').tap()
+  await expect(menu).toBeHidden()
+})
+
+test('Search, categories and native Back leave the correct products in view', async ({ page }) => {
+  await page.goto('/home/')
+  await page.locator('[data-topic="AI tools"]').tap()
+  await page.locator('.find').tap()
+  const field = page.getByRole('searchbox')
+  await field.fill('claude')
+  await expect(page.locator('.offer:visible')).toHaveCount(2)
+  await page.locator('.offer:visible .product-open').first().tap()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.goBack()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(field).toHaveValue('claude')
+  await expect(page.locator('.offer:visible')).toHaveCount(2)
+  await page.setViewportSize({ width: 844, height: 390 })
+  await expect(field).toHaveValue('claude')
+  await page.setViewportSize(phone)
+  await expect(field).toHaveValue('claude')
+  await page.locator('[data-topic=Work]').tap()
+  await expect(field).toBeHidden()
+  await expect(page.locator('[aria-current]')).toHaveText('Work')
+  await expect(page.locator('.offer:visible')).toHaveCount(subscriptions.filter(i => i.category === 'Work').length)
+})

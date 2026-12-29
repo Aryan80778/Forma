@@ -1,0 +1,340 @@
+// Static catalog with one reusable dialog. The client handles local browsing and the detail sheet.
+import React from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { categories } from '../catalog.ts'
+import type { Offer } from '../catalog.ts'
+import { activation, categoryIcon, detailFor, objectIcon, subscriptions } from './selection.ts'
+
+const symbols = {
+  heart: (
+    <path d="M12 20.7c-1-.8-5.6-4.2-7.6-6.8C.3 8.6 2.9 3.2 7.5 3.2c2.2 0 3.6 1.2 4.5 2.6.9-1.4 2.3-2.6 4.5-2.6 4.6 0 7.2 5.4 3.1 10.7-2 2.6-6.6 6-7.6 6.8Z" />
+  ),
+  search: (
+    <>
+      <circle cx="10.8" cy="10.8" r="7.7" />
+      <path d="m16.3 16.3 4.65 4.65" />
+    </>
+  ),
+  tote: (
+    <>
+      <path d="M5.25 7.4h13.5a1.55 1.55 0 0 1 1.55 1.4l1 10a2.4 2.4 0 0 1-2.4 2.65H5.1a2.4 2.4 0 0 1-2.4-2.65l1-10a1.55 1.55 0 0 1 1.55-1.4Z" />
+      <path d="M8 9V6.6a4 4 0 0 1 8 0V9" />
+    </>
+  ),
+  back: <path d="M20.5 12h-17m7-7-7 7 7 7" />,
+  check: <path d="m4 12.5 5.4 5.3L20 6.4" />,
+  calendar: (
+    <>
+      <rect x="3.15" y="4.9" width="17.7" height="16.1" rx="3.3" />
+      <path d="M7.75 2.6v4.2m8.5-4.2v4.2m-12.7 3h16.9" />
+    </>
+  ),
+  add: (
+    <>
+      <path className="plus" d="M4.6 12h14.8M12 4.6v14.8" />
+      <path className="tick" d="M4.2 12.5 9.6 18 20 6.8" />
+    </>
+  ),
+  sort: <path d="M3.25 5.75h17.5m-17.5 6.25h12.5m-12.5 6.25h7.5" />,
+  close: <path d="m5.5 5.5 13 13m0-13-13 13" />,
+}
+function Icon({ name }: { name: keyof typeof symbols }) {
+  return (
+    <svg
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {symbols[name]}
+    </svg>
+  )
+}
+
+function Wordmark({ home = false }: { home?: boolean }) {
+  const artwork = (
+    <>
+      <img src="/home/signature/forma.svg" alt="Forma" width="222" height="62" />
+      <span className="byline">by <strong>Satyam</strong></span>
+    </>
+  )
+  return home
+    ? <button className="brand" aria-label="Forma by Satyam, home">{artwork}</button>
+    : <span className="brand">{artwork}</span>
+}
+
+function Masthead() {
+  return (
+    <>
+      <header className="sky">
+        <div className="wrap masthead">
+          <Wordmark home />
+          <div className="tools">
+            <button className="find" aria-label="Search" aria-controls="app-search" aria-expanded="false">
+              <Icon name="search" />
+            </button>
+            <button className="saved" aria-label="Saved subscriptions">
+              <Icon name="heart" />
+              <span>Saved</span>
+            </button>
+            <button className="bag" aria-label="Bag">
+              <Icon name="tote" />
+              <span>Bag</span>
+              <b hidden />
+            </button>
+          </div>
+          <div className="search" role="search" id="app-search">
+            <button className="search-back" aria-label="Close search"><Icon name="back" /></button>
+            <Icon name="search" />
+            <input
+              placeholder="Search apps and tools"
+              type="search"
+              enterKeyHint="search"
+              autoComplete="off"
+              aria-label="Search apps and tools"
+            />
+            <button className="clear" hidden aria-label="Clear search"><Icon name="close" /></button>
+          </div>
+        </div>
+      </header>
+      <div className="store-header">
+        <nav className="wrap topics" aria-label="Categories">
+          {categories.map((name, index) => (
+            <button data-topic={name} key={name} aria-current={index === 0 ? 'true' : undefined}>
+              <img
+                src={categoryIcon(name)}
+                alt=""
+                width="40"
+                height="40"
+              />
+              <span>{name}</span>
+            </button>
+          ))}
+          <span className="marker" aria-hidden="true" />
+        </nav>
+      </div>
+    </>
+  )
+}
+
+function Card({ item, priority }: { item: Offer; priority: boolean }) {
+  const { name, validity, delivery, id } = item
+  const details = detailFor(item)
+  const artwork = '/home/original/' + item.artwork
+  return (
+    <li className="offer" data-offer={item.id} data-category={item.category}>
+      <div className="picture">
+        <img
+          src={item.cover || artwork + '.webp'}
+          alt=""
+          width="1250"
+          height="915"
+          loading={priority ? 'eager' : 'lazy'}
+        />
+        {!item.cover && (
+          <img
+            className="inlay"
+            src={artwork + '.svg'}
+            alt=""
+            width="1250"
+            height="915"
+            loading={priority ? 'eager' : 'lazy'}
+          />
+        )}
+        <button className="favorite" aria-label={'Save ' + name}>
+          <Icon name="heart" />
+        </button>
+      </div>
+      <div className="terms">
+        <h2 className={name.length >= 15 ? 'wide-name' : undefined}>
+          <button
+            type="button"
+            className="product-open"
+            aria-haspopup="dialog"
+            aria-controls="product-sheet"
+            aria-describedby={`facts-${id} price-${id}`}
+            data-details={JSON.stringify(details)}
+          >
+            {name}
+          </button>
+        </h2>
+        <div className="facts" id={'facts-' + id}>
+          <span className="validity">
+            <Icon name="calendar" />
+            {validity}
+          </span>
+          <span className="method">
+            <span aria-hidden="true">{activation[delivery].short}</span>
+            <span>{delivery}</span>
+          </span>
+        </div>
+        <div className="cost">
+          <p className="price" id={'price-' + id}>
+            <strong>{details.amount}</strong> <span>USDT</span>
+          </p>
+          <button className="add" aria-label={'Add ' + name + ' to bag'}>
+            <Icon name="add" />
+            <span>Add</span>
+          </button>
+        </div>
+      </div>
+    </li>
+  )
+}
+
+function ProductSheet() {
+  return (
+    <dialog id="product-sheet" aria-labelledby="product-title" aria-describedby="product-description">
+      <div className="sheet">
+        <button type="button" className="sheet-close" aria-label="Close details" autoFocus>
+          <Icon name="close" />
+        </button>
+        <div className="stage" aria-hidden="true">
+          <span className="keycap" />
+        </div>
+        <div className="sheet-body">
+          <div className="product-category">
+            <span data-art="category" />
+            <span data-value="category" />
+          </div>
+          <h2 id="product-title" data-value="name" />
+          <p id="product-description" data-value="description" />
+          <dl className="product-facts">
+            <div>
+              <dt><span data-calendar=""><img width="26" height="26" fetchPriority="low" src={objectIcon('calendar')} alt="" /></span>Valid for</dt>
+              <dd data-value="validity" />
+            </div>
+            <div>
+              <dt><span data-art="activation" />You receive</dt>
+              <dd data-value="delivery" />
+            </div>
+            <div>
+              <dt><span data-timing="">
+                {['instant', 'clock'].map(icon => (
+                  <img key={icon} width="26" height="26" hidden fetchPriority="low" src={objectIcon(icon)} alt="" />
+                ))}
+              </span>Delivery time</dt>
+              <dd data-value="timing" />
+            </div>
+          </dl>
+        </div>
+        <div className="sheet-total">
+          <div>
+            <p aria-live="polite" aria-atomic="true">
+              <span className="price-label">Total<span> price</span></span>
+              <span className="in-bag" hidden><Icon name="check" />In bag</span>
+            </p>
+            <p className="price"><strong data-value="amount" /> <span>USDT</span></p>
+          </div>
+          <button type="button" className="sheet-add">
+            <Icon name="tote" />
+            <Icon name="close" />
+            <span>Add to bag</span>
+          </button>
+        </div>
+      </div>
+    </dialog>
+  )
+}
+
+function Guide() {
+  return (
+    <aside className="guide" aria-labelledby="guide-title">
+      <h2 id="guide-title">How activation works</h2>
+      <dl className="methods">
+        {Object.entries(activation).map(([label, info]) => (
+          <div key={label}>
+            <dt>
+              <img fetchPriority="low" src={objectIcon(info.art)} alt="" width="52" height="52" />
+              {label}
+            </dt>
+            <dd>{info.text}</dd>
+          </div>
+        ))}
+      </dl>
+    </aside>
+  )
+}
+
+function Ordering() {
+  return (
+    <div className="ordering">
+      <button className="sort" aria-controls="sort-options" aria-expanded="false" aria-label="Sort subscriptions">
+        <Icon name="sort" />
+        <span>Sort</span>
+      </button>
+      <div id="sort-options" role="group" aria-label="Sort by" hidden>
+        {['Recommended', 'Price low to high', 'Price high to low', 'Name A to Z'].map((text, index) => (
+          <button key={text} aria-pressed={index === 0}>
+            {text}
+            <Icon name="check" />
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function EmptyList() {
+  return (
+    <div className="empty" hidden>
+      <div aria-hidden="true" className="empty-symbol">
+        <Icon name="tote" /><Icon name="heart" /><Icon name="search" />
+      </div>
+      <h2 />
+      <p />
+      <button>Browse subscriptions</button>
+    </div>
+  )
+}
+
+function Storefront() {
+  return (
+    <>
+      <Masthead />
+      <main className="wrap">
+        <div className="heading">
+          <h1 id="catalog-title">Subscriptions</h1>
+          <Ordering />
+        </div>
+        <ul className="grid" aria-labelledby="catalog-title">
+          {subscriptions.map((item, index) => (
+            <Card key={item.id} item={item} priority={index < 4} />
+          ))}
+        </ul>
+        <EmptyList />
+        <div className="subtotal" hidden>
+          <p>Bag total</p>
+          <strong />
+        </div>
+        <p className="announcement" role="status" aria-atomic="true" />
+        <Guide />
+      </main>
+      <footer>
+        <div className="wrap foot">
+          <Wordmark />
+          <div className="note">
+            <p>Sample prices cover the full period shown.</p>
+            <p>Ordering isn’t open yet.</p>
+          </div>
+        </div>
+      </footer>
+      <ProductSheet />
+    </>
+  )
+}
+
+export function renderStorefront(template: string) {
+  const body = renderToStaticMarkup(<Storefront />)
+  // Hoist React's preload hints for the first screen. Lazy artwork stays lazy.
+  const hints = body.match(/<link [^>]+\/>/g) || []
+  return template
+    .replace('</head>', hints.join('\n') + '\n</head>')
+    .replace('<!--forma-->', () => body.replace(/<link [^>]+\/>/g, ''))
+}
