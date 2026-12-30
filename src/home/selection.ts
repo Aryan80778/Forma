@@ -1,5 +1,6 @@
 import { catalog } from '../catalog.ts'
-import type { Category, Method, Offer } from '../catalog.ts'
+import { sampleOffer, quantityLimit, type StoreOffer, type Delivery } from './offers.ts'
+import type { Category, Offer } from '../catalog.ts'
 
 // One category asset is shared by the navigation and product details.
 const topics: Record<Category, string> = {
@@ -50,7 +51,7 @@ const alsoUsefulFor: Record<string, UseCases> = {
     Code: 'Work through complex bugs and compare approaches to a technical problem.',
   },
 }
-export const topicsFor = (item: Offer) => [item.category, ...Object.keys(alsoUsefulFor[item.id] ?? {})]
+export const topicsFor = (item: StoreOffer) => [item.category, ...Object.keys(alsoUsefulFor[item.id] ?? {})]
 
 // This homepage-only offer leaves the earlier studies and their saved bags unchanged.
 const music: Offer = {
@@ -83,7 +84,17 @@ export const activation = {
     art: 'invite',
     text: 'Accept the invitation in your email.',
   },
-} satisfies Record<Method, { short: string; art: string; text: string }>
+  'Redeem link': {
+    short: 'Link',
+    art: 'link',
+    text: 'Follow your personal link to redeem the offer.',
+  },
+  'Email & password': {
+    short: 'Login',
+    art: 'invite',
+    text: 'Sign in with the account details supplied with your order.',
+  },
+} satisfies Record<Delivery, { short: string; art: string; text: string }>
 
 // One sequence for every screen. A new offer automatically follows the curated order.
 const order = [
@@ -105,16 +116,18 @@ const order = [
   'chatgpt-pro',
 ]
 const position = new Map(order.map((id, index) => [id, index]))
-const rank = (item: Offer) => position.get(item.id) ?? order.length
+const rank = (item: StoreOffer) => position.get(item.id) ?? order.length
 
 export const subscriptions = [...catalog, music]
-  .filter((item) => item.available)
+  .map(sampleOffer)
+  .filter(item => quantityLimit(item) > 0)
   .sort((a, b) => rank(a) - rank(b))
 
-export function detailFor(item: Offer) {
+export function detailFor(item: StoreOffer) {
   const { name, description, category, validity, delivery, timing, price } = item
   return {
     name, description, category, validity, delivery, timing,
+    price, limit: quantityLimit(item),
     uses: alsoUsefulFor[item.id],
     amount: (price / 100).toFixed(2),
     categoryIcon: categoryIcon(category),

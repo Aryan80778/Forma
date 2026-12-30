@@ -42,7 +42,7 @@ test('All sixteen products retain their own identity, timing and full price', as
     await expect(page.locator('.keycap img:first-child')).toHaveAttribute('src', item.cover || '/home/enamel/' + item.artwork + '.webp', { timeout: 15000 })
     await page.locator('dialog img').evaluateAll(images => Promise.all(images.map(i => (i as HTMLImageElement).decode())))
     await expect(page.locator('.stage .inlay')).toHaveAttribute('src', '/home/enamel/' + item.artwork + '.svg')
-    await expect(page.locator('dialog :enabled')).toHaveCount(2)
+    await expect(page.locator('dialog :enabled')).toHaveCount(3)
     await page.locator('.sheet-close').tap()
     await closed(page)
     await expect(trigger).toBeFocused()
@@ -164,7 +164,7 @@ test('Short phones, larger fonts, tablets and desktops keep the price and facts 
         if (root.scrollWidth > innerWidth) note('page overflow')
         const rect = box('dialog')
         if (rect.right > innerWidth + 1 || rect.top < -1 || rect.bottom > innerHeight + 1) note('sheet escaped viewport')
-        for (const sel of ['dialog', '.sheet', '.sheet-body', '.sheet-total', '.sheet-total .price', '.sheet-add', '.product-facts']) {
+        for (const sel of ['dialog', '.sheet', '.sheet-body', '.sheet-total', '.sheet-total .price', '.sheet-add', '.sheet-buy', '.product-facts']) {
           const el = find(sel)
           if (el.scrollWidth > el.clientWidth + 1) note(sel + ' overflows')
         }

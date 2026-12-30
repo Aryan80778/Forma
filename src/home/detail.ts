@@ -1,4 +1,4 @@
-import { selection, setupBag } from './bag.ts'
+import { selection, setupBag, reviewProduct } from './bag.ts'
 import type { ProductDetail } from './selection.ts'
 
 const sheet = document.querySelector<HTMLDialogElement>('#product-sheet')!
@@ -141,11 +141,21 @@ function openRoute(hash: string) {
   present(triggers.get(hash.replace('#bag/product/', '#product/'))!)
 }
 
+let direct: HTMLDialogElement | undefined
 function syncRoute() {
+  const review = history.state?.review === location.hash
+  if (direct && !review) {
+    direct.close()
+    direct.remove()
+    direct = undefined
+  }
   const button = triggers.get(location.hash.replace('#bag/product/', '#product/'))
   if (button) {
     basket.sync(location.hash)
     present(button)
+    if (review && !direct) {
+      direct = reviewProduct(button.closest('.offer')!, () => history.back())
+    }
   } else if (current) void leave()
   else basket.sync(location.hash)
 }
@@ -274,7 +284,11 @@ function syncBagLabel() {
   const added = bag.has(current!.closest('.offer')!)
   sheet.querySelector<HTMLElement>('.price-label')!.hidden = added
   sheet.querySelector<HTMLElement>('.in-bag')!.hidden = !added
-  sheetAdd.querySelector('span')!.textContent = basket.active ? 'Back to bag' : added ? 'View bag' : 'Add to bag'
+  const label = basket.active ? 'Back to bag' : added ? 'View bag' : 'Add to bag'
+  sheetAdd.querySelector('span')!.textContent = label
+  sheetAdd.setAttribute('aria-label', label)
+  sheetAdd.toggleAttribute('data-added', added)
+  sheet.querySelector<HTMLButtonElement>('.sheet-buy')!.hidden = basket.active
 }
 
 function showEmpty(hasQuery: boolean) {
@@ -319,9 +333,10 @@ function refresh() {
   savedButton.setAttribute('aria-pressed', String(list === saved))
   bagButton.removeAttribute('aria-pressed')
   const badge = bagButton.querySelector('b')!
-  badge.hidden = !bag.size
-  if (badge.textContent !== String(bag.size)) {
-    badge.textContent = String(bag.size)
+  const units = bagState.count()
+  badge.hidden = !units
+  if (badge.textContent !== String(units)) {
+    badge.textContent = String(units)
     if (bag.size && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
       badge.animate(
         { transform: ['scale(.85)', 'scale(1.1)', 'scale(1)'] },
@@ -329,7 +344,7 @@ function refresh() {
       )
     }
   }
-  bagButton.setAttribute('aria-label', 'Bag, ' + bag.size + (bag.size === 1 ? ' item' : ' items'))
+  bagButton.setAttribute('aria-label', 'Bag, ' + units + (units === 1 ? ' item' : ' items'))
   title.textContent = query ? 'Results' : topic === 'All' ? 'Subscriptions' : topic
   search.placeholder = topic === 'All' ? 'Search apps and tools' : 'Search in ' + topic
   search.setAttribute('aria-label', search.placeholder)
@@ -400,6 +415,11 @@ for (const card of cards) {
     basket.navigate('#bag')
   })
 }
+sheet.querySelector('.sheet-buy')!.addEventListener('click', () => {
+  if (!current || direct) return
+  history.pushState({ forma: location.hash, review: location.hash }, '', location.href)
+  syncRoute()
+})
 sheetAdd.addEventListener('click', () => {
   const card = current!.closest<HTMLElement>('.offer')!
   if (!bag.has(card)) {

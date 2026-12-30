@@ -2,11 +2,12 @@
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { categories } from '../catalog.ts'
-import type { Offer } from '../catalog.ts'
+import type { StoreOffer as Offer } from './offers.ts'
 import { activation, categoryIcon, detailFor, objectIcon, subscriptions, topicsFor } from './selection.ts'
 
 const symbols = {
   trash: <path d="M3.5 6.2h17M9 6V3.7Q9 3 10 3h4q1 0 1 .7V6M5.6 6.4l.85 12.4q.15 2 2.2 2h6.7q2 0 2.2-2l.85-12.4M10 10v7m4-7v7" />,
+  minus: <path d="M4 12h16" />,
   plus: <path d="M4 12h16M12 4v16" />,
   help: <><circle cx="12" cy="12" r="9.4" /><path d="M9.3 9c.42-3.4 5.75-3.3 5.6-.05C14.8 11.3 12 11 12 13.4M12 16.8v.15" /></>,
   heart: (
@@ -210,11 +211,11 @@ function ProductSheet() {
           <p id="product-description" data-value="description" />
           <dl className="product-facts">
             <div>
-              <dt><span data-calendar=""><img width="26" height="26" fetchPriority="low" src={objectIcon('calendar')} alt="" /></span>Valid for</dt>
+              <dt><span data-calendar=""><img width="26" height="26" fetchPriority="low" src={objectIcon('calendar')} alt="" /></span>Validity</dt>
               <dd data-value="validity" />
             </div>
             <div>
-              <dt><span data-art="activation" />You receive</dt>
+              <dt><span data-art="activation" />Access type</dt>
               <dd data-value="delivery" />
             </div>
             <div>
@@ -235,11 +236,10 @@ function ProductSheet() {
             </p>
             <p className="price"><strong data-value="amount" /> <span>USDT</span></p>
           </div>
-          <button type="button" className="sheet-add">
-            <Icon name="tote" />
-            <Icon name="close" />
-            <span>Add to bag</span>
+          <button type="button" className="sheet-add" aria-label="Add to bag">
+            <Icon name="tote" /><Icon name="check" /><span>Add to bag</span>
           </button>
+          <button type="button" className="sheet-buy" aria-haspopup="dialog">Buy now</button>
         </div>
       </div>
     </dialog>
@@ -249,7 +249,7 @@ function ProductSheet() {
 function Guide() {
   return (
     <aside className="guide" aria-labelledby="guide-title">
-      <h2 id="guide-title">How activation works</h2>
+      <h2 id="guide-title">How you get access</h2>
       <dl className="methods">
         {Object.entries(activation).map(([label, info]) => (
           <div key={label}>
@@ -317,10 +317,6 @@ function BagView() {
             <button className="bag-primary browse-again">Browse subscriptions</button>
           </div>
           <button className="bag-more"><Icon name="plus" /> Add more subscriptions</button>
-          <div className="bag-delivery">
-            <h2>Delivery details</h2>
-            <div className="bag-methods" />
-          </div>
         </div>
         <aside className="bag-summary" aria-label="Bag summary">
           <h2>Summary</h2>
@@ -328,7 +324,7 @@ function BagView() {
             <p>Bag total</p>
             <strong />
           </div>
-          <button className="bag-primary bag-next">Continue</button>
+          <button className="bag-primary bag-next">Review bag</button>
           <p>Prices cover the full subscription period.</p>
         </aside>
       </div>
@@ -340,11 +336,21 @@ function BagView() {
             <span className="line-info">
               <span className="line-name" />
               <span className="line-terms" />
-              <span className="line-price"><b /> USDT</span>
+              <span className="line-access" />
             </span>
           </button>
           <button className="line-remove"><Icon name="trash" /></button>
+          <div className="line-bottom">
+            <span className="line-price"><b /> USDT</span>
+          </div>
         </li>
+      </template>
+      <template id="quantity-template">
+        <div className="quantity" role="group">
+          <button className="decrease"><Icon name="minus" /></button>
+          <span />
+          <button className="increase"><Icon name="plus" /></button>
+        </div>
       </template>
       <template id="panel-template">
         <dialog className="bag-panel" aria-labelledby="panel-heading">

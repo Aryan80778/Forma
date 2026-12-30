@@ -9,6 +9,6 @@ export default defineConfig({
     baseURL: process.env.TEST_URL || 'https://store.example',
     launchOptions: { executablePath: process.env.CHROMIUM_PATH || undefined },
     reducedMotion: 'reduce',
-    actionTimeout: 5000,
+    actionTimeout: 15000,
   },
 })

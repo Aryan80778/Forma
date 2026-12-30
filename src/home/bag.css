@@ -28,14 +28,14 @@
 .bag-help svg { width:1.17rem }
 .bag-layout { display:flex; flex-direction:column; flex:1; gap:1.65rem; padding-top:1.3rem }
 .bag-content { flex:1; min-width:0; display:flex; flex-direction:column; align-items:stretch }
-.bag-items:not(:empty), .bag-methods, .bag-summary {
+.bag-items:not(:empty), .bag-summary {
   background:#fff; border-radius:1.38rem; box-shadow:var(--edge);
 }
 .bag-line, .bag-removed {
   position:relative; display:flex; align-items:center; padding:.94rem .38rem .94rem .88rem; gap:.1rem;
   scroll-margin-block:6rem 8rem;
 }
-.bag-items li + li::before,.bag-methods details + details::before {
+.bag-items li + li::before {
   content:''; height:1px; position:absolute; left:.92rem; right:.92rem; top:0; background:var(--line);
 }
 .line-details {
@@ -50,7 +50,7 @@
 .line-info { min-width:0; display:grid; gap:.22rem }
 .line-name { font-size:1.09rem; font-weight:700; line-height:1.18; letter-spacing:-.028em }
 .line-terms { font-size:.88rem; line-height:1.32; color:var(--secondary); font-weight:490; letter-spacing:-.01em }
-.line-price { font-size:.79rem; font-weight:620; color:var(--secondary); margin-top:.16rem; font-variant-numeric:tabular-nums }
+.line-price { white-space:nowrap; font-size:.79rem; font-weight:620; color:var(--secondary); margin-top:.16rem; font-variant-numeric:tabular-nums }
 .line-price b { font-size:1.19rem; color:var(--ink); letter-spacing:-.035em; margin-right:.09rem; font-weight:720 }
 .line-remove { color:#736d7e }
 .line-remove svg { width:1.21rem; height:1.21rem }
@@ -60,21 +60,6 @@
 .bag-more { align-self:center; margin-block:.42rem .96rem; gap:.35rem }
 .bag-more svg { width:1.1rem; stroke-width:2.3 }
 #bag-screen h2 { font-size:1.18rem; letter-spacing:-.03em; font-weight:710; margin-bottom:.76rem }
-.bag-methods details { position:relative }
-.bag-methods summary {
-  display:flex; list-style:none; align-items:center; cursor:pointer; gap:.6rem;
-  padding:.86rem 1rem .86rem .76rem; font-weight:610; letter-spacing:-.015em;
-  font-size:.98rem; min-height:3.7rem; border-radius:1.3rem; -webkit-tap-highlight-color:transparent;
-}
-.bag-methods summary::-webkit-details-marker { display:none }
-.bag-methods summary img { width:2rem; height:2rem }
-.bag-methods small { margin-left:auto; text-align:right; color:var(--secondary); font-size:.89rem; font-weight:495 }
-.bag-methods summary::after {
-  content:''; width:.42rem; height:.42rem; border:solid #777183; border-width:0 1.6px 1.6px 0;
-  transform:translateY(-2px) rotate(45deg); margin-inline:.08rem .12rem; flex:none;
-}
-.bag-methods details[open] summary::after { transform:rotate(225deg) }
-.bag-methods p { font-size:.95rem; line-height:1.5; padding:0 1.05rem 1rem; color:var(--secondary) }
 .bag-summary {
   position:sticky; bottom:0; z-index:1; display:grid; gap:.85rem; align-items:center;
   grid-template-columns:minmax(0,1fr) 52%;
@@ -101,12 +86,12 @@
 }
 .bag-panel::backdrop { background:#241b3859 }
 .panel-head { display:flex; align-items:center; justify-content:space-between; gap:.8rem; margin-bottom:.4rem }
-#bag-screen #panel-heading { font-size:1.48rem; margin:0 }
+.bag-panel #panel-heading { font-size:1.48rem; margin:0 }
 .panel-head button { background:radial-gradient(circle closest-side,var(--paper) 77%,transparent 79%); margin-right:-.38rem }
 .panel-content h3 { font-size:1rem; margin:1rem 0 .3rem; letter-spacing:-.01em }
 .panel-content p { line-height:1.5; color:var(--secondary) }
-.panel-content div { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:.25rem .7rem; border-bottom:1px solid var(--line); padding-block:.9rem }
-.panel-content div:last-of-type { margin-bottom:1rem; font-size:1.1rem }
+.panel-content > div { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:.25rem .7rem; border-bottom:1px solid var(--line); padding-block:.9rem }
+.panel-content > div:last-of-type { margin-bottom:1rem; font-size:1.1rem }
 .panel-content small { flex-basis:100%; color:var(--secondary); font-size:.88rem }
 .panel-done { width:100%; margin-top:1.25rem }
 #bag-screen :is(button,summary):focus-visible { outline:3px solid var(--accent); outline-offset:2px }
@@ -116,7 +101,6 @@
 
   .line-name { font-size:1.02rem }
   .bag-line { padding-left:.7rem; padding-right:.1rem }
-  .bag-methods summary { gap:.45rem; padding-inline:.65rem .8rem }
   .bag-summary { grid-template-columns:1fr 48%; gap:.4rem }
 
 }
@@ -124,15 +108,13 @@
   .bag-summary { grid-template-columns:1fr; position:static }
   .subtotal { display:flex; justify-content:space-between; flex-wrap:wrap }
   .line-art { display:none }
-  .bag-methods summary { flex-wrap:wrap }
-  .bag-methods summary img { width:1.6rem;height:1.6rem }
   .bag-nav .wrap { flex-wrap:wrap; gap:.3rem }
   .bag-help svg {display:none}
 }
 @container frame (width < 16rem) {
   .bag-nav { position:static }
   .bag-line { align-items:flex-start; gap:0; flex-direction:column }
-  .line-remove { align-self:flex-end }
+  .bag-line .line-remove { align-self:flex-end }
   .bag-removed { flex-wrap:wrap }
   .bag-primary { border-radius:.9rem }
 }
@@ -140,8 +122,6 @@
   .bag-panel { inset:0; margin:auto; border-radius:1.6rem; padding:1.3rem 1.65rem 1.65rem }
   .bag-layout { max-width:40rem; padding-bottom:2rem }
   .bag-summary { margin:0; border-radius:1.4rem; box-shadow:var(--edge); padding:1.4rem; bottom:1rem }
-  .line-info { flex:1; display:grid; grid-template-columns:1fr auto; column-gap:.9rem; align-items:center }
-  .line-price { grid-area:1/2/3; margin:0 }
   .bag-line { padding:1.2rem 1rem 1.2rem 1.2rem; gap:.9rem }
   .line-details { gap:1.15rem }
 }
@@ -165,12 +145,12 @@
 }
 @media (hover:hover) and (pointer:fine) {
   .line-remove:hover { color:var(--rose); background:#fff2f7 }
-  .line-details:hover .line-name,.bag-methods summary:hover { color:var(--accent) }
+  .line-details:hover .line-name { color:var(--accent) }
   .bag-primary:hover { filter:brightness(1.08) }
   .bag-more:hover,.bag-help:hover { text-decoration:underline }
 }
 @media (prefers-reduced-motion:no-preference) {
-  #bag-screen:not([hidden]) .bag-layout,.bag-removed,.bag-methods details[open] p { animation:arrive .16s ease-out }
+  #bag-screen:not([hidden]) .bag-layout,.bag-removed { animation:arrive .16s ease-out }
   .bag-panel[open] { animation:arrive .19s ease-out }
   #bag-screen button { transition:background-color .14s,opacity .12s }
   #bag-screen button:active { opacity:.76 }
@@ -190,4 +170,72 @@
 }
 @container frame (width < 23rem) {
   .subtotal strong { font-size:1.32rem }
+}
+
+.bag-line {
+  --art:clamp(4.5rem,21vw,5.45rem);
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start;
+  padding:1rem .45rem .9rem .98rem; gap:.45rem 0;
+}
+.line-art { width:var(--art); border-radius:1.08rem }
+.line-details { align-items:center; width:100%; gap:.85rem }
+.line-info { gap:.2rem }
+.line-access,.line-terms { font-size:.875rem; color:var(--secondary); font-weight:480; line-height:1.34; letter-spacing:-.015em }
+.line-name { margin-bottom:.1rem; font-size:1.12rem }
+.line-remove { margin-top:-.55rem }
+.quick-review::backdrop { backdrop-filter:blur(3px) }
+.line-bottom {
+  grid-column:1/-1; display:flex; align-items:center; flex-wrap:wrap;
+  gap:.3rem .6rem; justify-content:space-between; margin-right:.54rem;
+}
+.line-price { margin:0; font-size:.83rem }
+.line-price b { font-size:1.25rem }
+.line-bottom:not(:has(.quantity)) { justify-content:end; padding-bottom:.2rem }
+.quantity {
+  display:inline-grid; grid-template-columns:48px minmax(1.45rem,auto) 48px;
+  align-items:center; place-items:center; text-align:center; position:relative;
+  font-size:1.025rem; letter-spacing:-.01em; font-weight:665; font-variant-numeric:tabular-nums;
+}
+.quantity::before {
+  content:''; position:absolute; inset:4px 3px; background:#f4f1fc; box-shadow:inset 0 0 0 1px #ece7fa;
+  border-radius:.88rem; pointer-events:none;
+}
+.quantity > * { position:relative }
+.quantity button { width:48px; min-height:48px; border-radius:.85rem; color:var(--accent) }
+.quantity button[aria-disabled=true] { color:#afa8bc; cursor:default }
+.quantity svg { width:18px; height:18px; stroke-width:2.3 }
+.quantity button:not([aria-disabled=true]):active { background:#602db511 }
+.bag-summary .bag-primary,.bag-panel .bag-primary { border-radius:1.12rem }
+.review-quantity {
+  display:flex; gap:.42rem; flex-wrap:wrap; justify-content:space-between; align-items:center;
+  border-bottom:1px solid var(--line); padding:.65rem 0;
+}
+.review-quantity > span { display:grid; gap:.18rem; font-weight:630 }
+.review-quantity small { font-weight:480 }
+.bag-panel { overflow-wrap:anywhere }
+.panel-content > div span { font-variant-numeric:tabular-nums }
+@container frame (width < 23rem) {
+  .bag-line { padding-left:.7rem; padding-right:.22rem; --art:4.2rem }
+  .line-details { gap:.65rem }
+  .line-name { font-size:1.04rem }
+  .line-bottom { margin-right:.48rem }
+
+  .line-price b { font-size:1.14rem }
+}
+@container frame (width < 20rem) {
+  .bag-line { grid-template-columns:minmax(0,1fr) 48px }
+
+  .line-price { white-space:normal }
+}
+@container frame (width >= 36rem) {
+  .bag-line { padding:1.24rem 1rem 1.24rem 1.28rem; gap:.18rem .6rem; align-items:center }
+  .line-details { gap:1rem }
+  .line-bottom { margin-left:calc(var(--art) + 1rem); margin-right:1rem }
+
+}
+@container frame (width >= 63rem) {
+  .bag-line { grid-template-columns:minmax(0,1fr) auto auto; column-gap:.72rem }
+  .bag-line .line-bottom { grid-area:1/2; gap:1rem; margin:0; padding:0 }
+  .line-remove { margin:0; grid-area:1/3 }
+  .line-price { min-width:7.5rem; text-align:end }
 }

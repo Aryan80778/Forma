@@ -4,8 +4,8 @@ The V17 shopping experience keeps the existing 16-offer storefront and adds a de
 
 - Tap + to add. An added check opens the bag. Removal is explicit, with Undo available until leaving the bag.
 - Use Back to return to the same results, sort order and scroll position. Product details open from both the catalog and bag.
-- Continue opens a read-only review. There is no checkout, payment, account or delivery service. Offers and amounts are fictional.
-- Bag and Saved persist only offer IDs when browser storage is available.
+- Review bag opens a read-only summary. Buy now reviews one offer without modifying the bag. There is no checkout, payment, account or delivery service. Offers and amounts are fictional.
+- The bag stores IDs and quantities locally. Saved stores IDs only.
 
 ## Development
 
@@ -22,3 +22,13 @@ Run `npm run build` and `npm test`. The Playwright suite serves the static outpu
 - `src/home/detail.ts` manages selection, navigation and product details.
 - `src/home/bag.ts` and `src/home/bag.css` handle the bag, pricing, delivery information, help and review.
 - `public/home/enamel/` contains the WebP and SVG pairs. The shopping bag artwork lives at `public/home/signature/bag.svg`.
+
+
+## Connecting the storefront later
+
+The storefront uses fictional offers. See `src/home/offers.ts` for the public `StoreOffer` type and mock settings. Replace the fixture mapping in `src/home/selection.ts` with your public offers when integrating. The current build renders the catalog statically.
+
+- Each offer has its own stable ID. Price is in hundredths of USDT. Quantity is independent of duration.
+- Use exactly one delivery label per offer. The five labels are Activation link, Redeem link, Team invite, Redeem code and Email & password. The last label describes access provided to a buyer. Never put passwords, redeemable tokens or actual delivery links in public catalog data or browser storage.
+- The quantity limit defaults to one. Set `maxQuantity` to enable multiple units and optional `stock` to cap them. Out-of-stock and unavailable offers are filtered. The same rules apply to the bag and direct review.
+- `reviewProduct` and the bag review in `src/home/bag.ts` are local only. A future checkout should send only offer IDs and requested quantities, with price, stock and eligibility rechecked by the existing backend.

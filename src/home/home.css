@@ -723,7 +723,7 @@ h1,
   }
 }
 
-/* A quick key for the three delivery methods, then the merchant signature. */
+/* A quick key for the supported delivery methods, then the merchant signature. */
 .guide {
   margin-top: 1.78rem;
   padding-block-start: 1.6rem;
@@ -1266,3 +1266,5 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   .topics [aria-current], #sort-options [aria-pressed=true] { text-decoration: underline; }
   .add::before, .sheet-add, .tools button::before { border: 1px solid ButtonText; }
 }
+
+@container frame (min-width:68rem) { .methods { grid-template-columns:repeat(5,minmax(0,1fr)); gap:1.5rem } }

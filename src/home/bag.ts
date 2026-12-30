@@ -1,24 +1,33 @@
 import type { ProductDetail } from './selection.ts'
 import './bag.css'
 
-// Only offer IDs belong in local storage. Prices and details come from today's catalog.
+// Accept v17 ID lists as well as [id, quantity] pairs. Never persist checkout data.
 export function selection(cards: HTMLElement[], key: string) {
   const storageKey = 'forma.v17.' + key
   const items = new Set<HTMLElement>()
+  const quantities = new Map<HTMLElement, number>()
+  const quantity = (card: HTMLElement) => quantities.get(card) ?? 1
   try {
     const ids: unknown = JSON.parse(localStorage.getItem(storageKey) ?? '[]')
     if (Array.isArray(ids)) {
-      for (const id of ids) {
+      for (const entry of ids) {
+        const [id, count] = Array.isArray(entry) ? entry : [entry, 1]
         const card = cards.find(c => c.dataset.offer === id)
-        if (card) items.add(card)
+        if (!card) continue
+        items.add(card)
+        if (key === 'bag' && Number.isSafeInteger(count) && count > 1) {
+          quantities.set(card, Math.min(count, product(card).limit))
+        }
       }
     }
   } catch { /* Private browsing can restrict storage. In-memory selection still works. */ }
   return {
-    items,
+    items, quantities, quantity,
+    count: () => [...items].reduce((sum, card) => sum + quantity(card), 0),
     save() {
       try {
-        localStorage.setItem(storageKey, JSON.stringify([...items].map(c => c.dataset.offer)))
+        localStorage.setItem(storageKey, JSON.stringify([...items].map(c =>
+          quantity(c) > 1 ? [c.dataset.offer, quantity(c)] : c.dataset.offer)))
       } catch { /* Keep the in-memory state. */ }
     },
   }
@@ -38,6 +47,76 @@ function fromTemplate<T extends HTMLElement>(id: string) {
   return document.querySelector<HTMLTemplateElement>('#' + id)!.content.firstElementChild!.cloneNode(true) as T
 }
 
+function stepper(item: ProductDetail, count: number, onChange: (n: number) => void) {
+  const control = fromTemplate<HTMLElement>('quantity-template')
+  const less = control.querySelector<HTMLButtonElement>('.decrease')!
+  const more = control.querySelector<HTMLButtonElement>('.increase')!
+  control.setAttribute('aria-label', item.name + ' quantity, maximum ' + item.limit)
+  less.setAttribute('aria-label', 'Decrease ' + item.name + ' quantity')
+  more.setAttribute('aria-label', 'Increase ' + item.name + ' quantity')
+  function refresh() {
+    control.querySelector('span')!.textContent = String(count)
+    less.setAttribute('aria-disabled', String(count === 1))
+    more.setAttribute('aria-disabled', String(count === item.limit))
+  }
+  function adjust(delta: number) {
+    if (count + delta < 1 || count + delta > item.limit) return
+    count += delta
+    refresh()
+    onChange(count)
+  }
+  less.onclick = () => adjust(-1)
+  more.onclick = () => adjust(1)
+  refresh()
+  return control
+}
+
+const amount = (item: ProductDetail, n: number) => (item.price * n / 100).toFixed(2)
+const terms = (item: ProductDetail, n: number) =>
+  [n === 1 ? item.validity : n + ' units · ' + item.validity + ' each', item.delivery, item.timing].join(' · ')
+
+// A direct review has independent state. Closing it returns to the same product.
+export function reviewProduct(card: HTMLElement, close: () => void) {
+  const item = product(card)
+  const dialog = fromTemplate<HTMLDialogElement>('panel-template')
+  const content = dialog.querySelector('.panel-content')!
+  dialog.classList.add('quick-review')
+  dialog.querySelector('h2')!.textContent = 'Review purchase'
+  dialog.querySelector('.panel-done')!.textContent = 'Back to product'
+  dialog.querySelectorAll('button').forEach(button => button.onclick = close)
+  dialog.addEventListener('cancel', event => { event.preventDefault(); close() })
+  dialog.addEventListener('click', e => {
+    if (e.target !== dialog) return
+    const r = dialog.getBoundingClientRect()
+    if (e.clientY < r.top || e.clientX < r.left || e.clientX > r.right || e.clientY > r.bottom) close()
+  })
+  const details = text('div', '')
+  details.append(text('strong',item.name), text('span',item.amount + ' USDT'), text('small', terms(item, 1)))
+  const total = text('div', '')
+  total.setAttribute('role','status')
+  const value = text('strong', item.amount + ' USDT')
+  total.append(text('strong','Total'), value)
+  content.append(details)
+  if (item.limit > 1) {
+    const row = text('section', '')
+    row.className = 'review-quantity'
+    const label = text('span','Quantity')
+    const hint = text('small','')
+    const update = (n: number) => {
+      hint.textContent = 'Max ' + item.limit + (item.delivery === 'Email & password' ? ' accounts' : item.delivery === 'Team invite' ? ' seats' : ' units')
+      value.textContent = amount(item,n) + ' USDT'
+    }
+    update(1)
+    label.append(hint)
+    row.append(label, stepper(item, 1, update))
+    content.append(row)
+  }
+  content.append(total, text('p','Checkout isn’t available yet. No order has been placed.'))
+  document.body.append(dialog)
+  dialog.showModal()
+  return dialog
+}
+
 export function setupBag(
   selectionState: ReturnType<typeof selection>,
   onChange: () => void,
@@ -50,7 +129,7 @@ export function setupBag(
   const summary = get('.bag-summary')
   const message = get('.bag-message')
   const heading = get('#bag-title')
-  const methods = get('.bag-methods')
+  const { quantity, quantities, count } = selectionState
   const lines = new Map<HTMLElement, HTMLElement>()
   const title = document.title
   let origin: HTMLElement | null
@@ -61,37 +140,13 @@ export function setupBag(
 
   function renderSummary() {
     let cents = 0
-    const groups = new Map<string, ProductDetail[]>()
-    for (const card of items) {
-      const item = product(card)
-      cents += Number(item.amount.replace('.', ''))
-      const key = item.delivery + '/' + item.timing
-      if (!groups.has(key)) groups.set(key, [])
-      groups.get(key)!.push(item)
-    }
+    for (const card of items) cents += product(card).price * quantity(card)
     bagTotal = (cents / 100).toFixed(2) + ' USDT'
     get('.subtotal strong').replaceChildren((cents / 100).toFixed(2) + ' ', text('small','USDT'))
-    get('#bag-title span').textContent = String(items.size)
+    get('#bag-title span').textContent = String(count())
     get('#bag-title span').hidden = !items.size
     get('.bag-empty').hidden = !!items.size
-    summary.hidden = get('.bag-more').hidden = get('.bag-delivery').hidden = !items.size
-    methods.replaceChildren()
-    for (const group of groups.values()) {
-      const item = group[0]
-      const row = document.createElement('details')
-      const label = document.createElement('summary')
-      const icon = new Image()
-      icon.src = item.deliveryIcon
-      icon.alt = ''
-      label.append(icon, text('span', item.delivery), text('small', item.timing))
-      const copy = {
-        'Activation link': 'Open the activation link to start your plan.',
-        'Redeem code': 'Enter the code on the provider’s redemption page.',
-        'Team invite': 'Accept the invitation sent to your email.',
-      }[item.delivery]
-      row.append(label, text('p', group.map(p => p.name).join(', ') + ' · ' + copy))
-      methods.append(row)
-    }
+    summary.hidden = get('.bag-more').hidden = !items.size
   }
 
   function renderLine(card: HTMLElement) {
@@ -106,11 +161,27 @@ export function setupBag(
       row.querySelector('.line-art')!.append(art)
     }
     row.querySelector('.line-name')!.textContent = item.name
-    row.querySelector('.line-terms')!.textContent = item.validity + ' · ' + item.delivery
-    row.querySelector('.line-price b')!.textContent = item.amount
+    const bottom = row.querySelector<HTMLElement>('.line-bottom')!
+    const price = row.querySelector('.line-price b')!
+    const validity = row.querySelector('.line-terms')!
+    row.querySelector('.line-access')!.textContent = item.delivery + ' · ' + item.timing
+    function update(n: number) {
+      validity.textContent = n === 1 ? item.validity : item.validity + ' · ' + item.amount + ' USDT each'
+      price.textContent = amount(item, n)
+    }
+    update(quantity(card))
+    if (item.limit > 1) {
+      bottom.prepend(stepper(item, quantity(card), n => {
+        quantities.set(card,n)
+        update(n)
+        change(item.name + ' quantity ' + n + (n === item.limit ? ', maximum reached.' : '.'))
+      }))
+    }
     action.addEventListener('click', () => openProduct(card))
     remove.setAttribute('aria-label', 'Remove ' + item.name + ' from bag')
     remove.addEventListener('click', () => {
+      const previous = quantity(card)
+      quantities.delete(card)
       items.delete(card)
       const undo = text('button', 'Undo')
       undo.setAttribute('aria-label', 'Undo removal of ' + item.name)
@@ -121,6 +192,7 @@ export function setupBag(
       change(item.name + ' removed from bag.')
       undo.focus({preventScroll:true})
       undo.addEventListener('click', () => {
+        quantities.set(card, previous)
         notice.replaceWith(row)
         // Preserve addition order even when several items were removed.
         items.clear()
@@ -189,8 +261,8 @@ export function setupBag(
       for (const card of items) {
         const item = product(card)
         const line = document.createElement('div')
-        line.append(text('strong', item.name), text('span', item.amount + ' USDT'),
-          text('small', [item.validity, item.delivery, item.timing].join(' · ')))
+        line.append(text('strong', item.name), text('span', amount(item, quantity(card)) + ' USDT'),
+          text('small', terms(item, quantity(card))))
         content.append(line)
       }
       const total = document.createElement('div')
@@ -200,6 +272,7 @@ export function setupBag(
       for (const [question, answer] of [
         ['What does the price cover?', 'Each price is for the full period shown next to that subscription.'],
         ['How do I receive an item?', 'Tap a product to check its delivery method and timing. Different subscriptions may arrive separately.'],
+        ['What does quantity mean?', 'Each unit is a separate subscription for the period shown. Adding units does not extend your plan.'],
         ['Can I change my selection?', 'Use the bin to remove an item. Undo is available until you leave your bag.'],
         ['Where can I find an order?', 'Ordering isn’t open yet. Adding a subscription here won’t place an order.'],
       ]) content.append(text('h3', question), text('p', answer))
