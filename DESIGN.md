@@ -1,6 +1,6 @@
-# Forma by Satyam · V16
+# Forma by Satyam · V17
 
-Is version mein V15 ka violet wordmark, seller ka naam aur compact header hain. Cards ka reference orange Forma V14 hai. Purane links ko waise hi rakhna hai. Har naye design ke liye alag link dena hai.
+Is version mein V15 ka violet wordmark, seller ka naam aur compact header hain. Cards ka reference orange Forma V14 hai. Isi storefront ka existing link reuse karein. GitHub par Forma ki v17 branch maintain hoti hai.
 
 ## Cards aur product detail
 
@@ -13,11 +13,13 @@ Is version mein V15 ka violet wordmark, seller ka naam aur compact header hain. 
 
 - All poora catalog wapas laata hai. Paanch shortcuts AI tools, Design, Work, Code aur Media ko ek row mein rakhte hain. Bade system fonts par jagah ke hisaab se row wrap hoti hai.
 - Code mein pehle Cursor Pro aur GitHub Copilot milte hain. ChatGPT Plus jaise shared tools baad mein aate hain. Price ya A–Z sort chuno toh wahi order chalta hai. Ek offer ki price, saved state aur bag entry sab categories mein ek hi rehti hain. Code se ChatGPT Plus khologe toh code review ka example milega. Design se khologe toh images ka.
-- Header ke top right mein Bag scroll ke dauraan bhi milta hai. Product mein Add to bag ke baad usi jagah View bag aata hai. Bag mein har product ki alag compact row hai. Uske andar thumbnail, validity, price aur remove button saath dikhte hain. Bag ke paas wala back arrow ya header mein Bag dobara tap karo toh pichhli category, search aur scroll position wapas aate hain.
+- Header ke top right mein Bag hai. Card ka plus item add karta hai. Check se Bag khulta hai. Product mein Add to bag ke baad usi jagah View bag aata hai. Catalog card ka visual aur original art unchanged hain.
+- Bag mein selected offers addition order mein aate hain. Dedicated view mein Back, count aur Help, compact rows, inline Undo, method aur timing ke hisaab se delivery details aur phone par sticky total / Continue hai. Desktop par summary right side mein hai. Continue ek read-only review kholta hai. Order ya payment submit nahi hota.
+- Browser Back aur top Back same shopping position par laate hain. Bag ke product view se wapas Bag khulta hai. Remove sirf Bag row mein hai. Undo Bag chhodne tak available hai, including the last removed item.
 - Categories ka faisla abhi 16 sample offers ke basis par hai. Real shoppers ke saath dekhna hoga ki Work aur AI tools se alag products mil rahe hain ya nahi.
 
 ## Aage ke edits
 
-Offers `src/catalog.ts` mein hain. Homepage ka order aur extra categories ke use cases `src/home/selection.ts` mein hain. Layout `src/home/Home.tsx`, `home.css` aur `detail.css` mein hai. Browser interactions `detail.ts` mein hain. Artwork ka tareeka `studio/README.md` mein hai.
+Offers `src/catalog.ts` mein hain. Homepage ka order aur extra categories ke use cases `src/home/selection.ts` mein hain. Layout `src/home/Home.tsx`, `home.css` aur `detail.css` mein hai. Browser interactions `detail.ts` mein hain. Bag ka state aur layout `src/home/bag.ts` aur `src/home/bag.css` mein hai. Empty bag illustration `public/home/signature/bag.svg` mein hai.
 
-Prices aur offers sample hain. Reload par local bag aur saved items reset hote hain. Payment, order, account aur delivery connected nahi hain.
+Prices aur offers sample hain. Bag aur Saved sirf offer IDs locally save karte hain. Storage unavailable hone par in-memory mode use hota hai. Payment, order, account aur delivery connected nahi hain.

@@ -6,6 +6,9 @@ import type { Offer } from '../catalog.ts'
 import { activation, categoryIcon, detailFor, objectIcon, subscriptions, topicsFor } from './selection.ts'
 
 const symbols = {
+  trash: <path d="M3.5 6.2h17M9 6V3.7Q9 3 10 3h4q1 0 1 .7V6M5.6 6.4l.85 12.4q.15 2 2.2 2h6.7q2 0 2.2-2l.85-12.4M10 10v7m4-7v7" />,
+  plus: <path d="M4 12h16M12 4v16" />,
+  help: <><circle cx="12" cy="12" r="9.4" /><path d="M9.3 9c.42-3.4 5.75-3.3 5.6-.05C14.8 11.3 12 11 12 13.4M12 16.8v.15" /></>,
   heart: (
     <path d="M12 20.7c-1-.8-5.6-4.2-7.6-6.8C.3 8.6 2.9 3.2 7.5 3.2c2.2 0 3.6 1.2 4.5 2.6.9-1.4 2.3-2.6 4.5-2.6 4.6 0 7.2 5.4 3.1 10.7-2 2.6-6.6 6-7.6 6.8Z" />
   ),
@@ -294,13 +297,75 @@ function EmptyList() {
   )
 }
 
+function BagView() {
+  return (
+    <section id="bag-screen" aria-labelledby="bag-title" hidden>
+      <div className="bag-nav">
+        <div className="wrap">
+          <button className="bag-back" aria-label="Back to browsing"><Icon name="back" /></button>
+          <h1 id="bag-title" tabIndex={-1}>Your bag <span /></h1>
+          <button className="bag-help"><Icon name="help" /> Help</button>
+        </div>
+      </div>
+      <div className="bag-layout wrap">
+        <div className="bag-content">
+          <ul className="bag-items" aria-label="Subscriptions in your bag" />
+          <div className="bag-empty" hidden>
+            <img src="/home/signature/bag.svg" loading="lazy" alt="" width="160" height="147" />
+            <h2>Your bag is empty</h2>
+            <p>Tap the plus on a subscription to add it here.</p>
+            <button className="bag-primary browse-again">Browse subscriptions</button>
+          </div>
+          <button className="bag-more"><Icon name="plus" /> Add more subscriptions</button>
+          <div className="bag-delivery">
+            <h2>Delivery details</h2>
+            <div className="bag-methods" />
+          </div>
+        </div>
+        <aside className="bag-summary" aria-label="Bag summary">
+          <h2>Summary</h2>
+          <div className="subtotal">
+            <p>Bag total</p>
+            <strong />
+          </div>
+          <button className="bag-primary bag-next">Continue</button>
+          <p>Prices cover the full subscription period.</p>
+        </aside>
+      </div>
+      <p className="bag-message announcement" role="status" aria-atomic="true" />
+      <template id="item-template">
+        <li className="bag-line">
+          <button className="line-details" aria-haspopup="dialog">
+            <span className="line-art" />
+            <span className="line-info">
+              <span className="line-name" />
+              <span className="line-terms" />
+              <span className="line-price"><b /> USDT</span>
+            </span>
+          </button>
+          <button className="line-remove"><Icon name="trash" /></button>
+        </li>
+      </template>
+      <template id="panel-template">
+        <dialog className="bag-panel" aria-labelledby="panel-heading">
+          <div className="panel-head">
+            <h2 id="panel-heading" />
+            <button aria-label="Close" autoFocus><Icon name="close" /></button>
+          </div>
+          <div className="panel-content" />
+          <button className="bag-primary panel-done">Back to bag</button>
+        </dialog>
+      </template>
+    </section>
+  )
+}
+
 function Storefront() {
   return (
     <>
       <Masthead />
       <main className="wrap">
         <div className="heading">
-          <button className="bag-back" hidden aria-label="Back to browsing"><Icon name="back" /></button>
           <h1 id="catalog-title">Subscriptions</h1>
           <Ordering />
         </div>
@@ -310,10 +375,6 @@ function Storefront() {
           ))}
         </ul>
         <EmptyList />
-        <div className="subtotal" hidden>
-          <p>Bag total</p>
-          <strong />
-        </div>
         <p className="announcement" role="status" aria-atomic="true" />
         <Guide />
       </main>
@@ -323,6 +384,7 @@ function Storefront() {
           <p className="note">USDT prices cover the full period shown.</p>
         </div>
       </footer>
+      <BagView />
       <ProductSheet />
     </>
   )

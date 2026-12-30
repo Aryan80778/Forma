@@ -1,3 +1,4 @@
+import { selection, setupBag } from './bag.ts'
 import type { ProductDetail } from './selection.ts'
 
 const sheet = document.querySelector<HTMLDialogElement>('#product-sheet')!
@@ -35,7 +36,7 @@ function populate(button: HTMLButtonElement) {
   const product: ProductDetail = JSON.parse(button.dataset.details!)
   // Show the route the shopper used, alongside the main category for shared offers.
   const context = Array.from(categories).find(btn => btn.dataset.topic === topic)
-  const use = product.uses?.[topic as keyof ProductDetail['uses']]
+  const use = !basket.active && product.uses?.[topic as keyof ProductDetail['uses']]
   const category = use ? topic + ' · ' + product.category : product.category
   if (use) product.description = use
   document.title = product.name + ' · Forma by Satyam'
@@ -100,18 +101,22 @@ function restoreCatalog() {
   openedFromLink = false
   current = undefined
   resetMotion()
-  document.title = catalogTitle
+  document.title = basket.active ? 'Your bag · Forma by Satyam' : catalogTitle
   const root = document.documentElement
   root.classList.remove('has-product')
   root.style.removeProperty('padding-right')
   if (sheet.open) sheet.close()
   if (visitBagOnClose) {
     visitBagOnClose = false
-    openList('Bag')
-    bagButton.focus({ preventScroll: true })
+    basket.navigate('#bag', true)
     return
   }
+  basket.sync(location.hash)
   refresh()
+  if (basket.active) {
+    basket.focusItem(button.closest('.offer')!)
+    return
+  }
   // A shared URL has no originating card. Preserve the browser's default focus
   // instead of drawing a ring on a product the visitor never selected.
   if (!restoreTrigger) return
@@ -133,17 +138,21 @@ async function leave() {
 // Opening a shared link creates a local catalog entry beneath it exactly once.
 function openRoute(hash: string) {
   history.pushState({ forma: hash }, '', hash)
-  present(triggers.get(hash)!)
+  present(triggers.get(hash.replace('#bag/product/', '#product/'))!)
 }
 
 function syncRoute() {
-  const button = triggers.get(location.hash)
-  if (button) present(button)
-  else void leave()
+  const button = triggers.get(location.hash.replace('#bag/product/', '#product/'))
+  if (button) {
+    basket.sync(location.hash)
+    present(button)
+  } else if (current) void leave()
+  else basket.sync(location.hash)
 }
 
 function dismiss() {
   if (!current || sheet.classList.contains('leaving')) return
+  if (visitBagOnClose) return void leave()
   if (history.state?.forma === location.hash) {
     history.back()
   } else {
@@ -219,16 +228,15 @@ stage.addEventListener('pointerup', release)
 stage.addEventListener('pointercancel', release)
 stage.addEventListener('lostpointercapture', release)
 
-// Local review only. Selection lives until the tab is reloaded.
 const grid = document.querySelector('.grid')!
 const cards = Array.from(grid.querySelectorAll<HTMLElement>('.offer'))
 const categories = document.querySelectorAll<HTMLButtonElement>('[data-topic]')
-const saved = new Set<HTMLElement>()
-const bag = new Set<HTMLElement>()
+const savedState = selection(cards, 'saved')
+const bagState = selection(cards, 'bag')
+const saved = savedState.items
+const bag = bagState.items
 const savedButton = document.querySelector<HTMLButtonElement>('.saved')!
 const bagButton = document.querySelector<HTMLButtonElement>('.bag')!
-const returnButton = document.querySelector<HTMLButtonElement>('.bag-back')!
-const main = document.querySelector<HTMLElement>('main')!
 const header = document.querySelector<HTMLElement>('.sky')!
 const home = header.querySelector<HTMLButtonElement>('.brand')!
 const masthead = document.querySelector<HTMLElement>('.masthead')!
@@ -244,7 +252,6 @@ const choices = Array.from(options.querySelectorAll('button'))
 const empty = document.querySelector<HTMLElement>('.empty')!
 const browse = empty.querySelector('button')!
 const announcement = document.querySelector<HTMLElement>('.announcement')!
-const total = document.querySelector<HTMLElement>('.subtotal')!
 const sheetAdd = sheet.querySelector<HTMLButtonElement>('.sheet-add')!
 const title = document.querySelector('h1')!
 const amount = (card: HTMLElement) => Number(card.querySelector('strong')!.textContent)
@@ -265,24 +272,19 @@ function arrange() {
 
 function syncBagLabel() {
   const added = bag.has(current!.closest('.offer')!)
-  const remove = added && topic === 'Bag'
   sheet.querySelector<HTMLElement>('.price-label')!.hidden = added
   sheet.querySelector<HTMLElement>('.in-bag')!.hidden = !added
-  sheetAdd.querySelector('span')!.textContent = remove ? 'Remove' : added ? 'View bag' : 'Add to bag'
-  sheetAdd.toggleAttribute('data-remove', remove)
-  if (remove) sheetAdd.setAttribute('aria-label', 'Remove from bag')
-  else sheetAdd.removeAttribute('aria-label')
+  sheetAdd.querySelector('span')!.textContent = basket.active ? 'Back to bag' : added ? 'View bag' : 'Add to bag'
 }
 
 function showEmpty(hasQuery: boolean) {
-  const inBag = topic === 'Bag'
-  const title = hasQuery ? 'No matches' : inBag ? 'Your bag is empty' : 'Nothing saved yet'
+  const title = hasQuery ? 'No matches' : 'Nothing saved yet'
   const hint = hasQuery ? 'Try a different name or browse all subscriptions.'
-    : inBag ? 'Tap + on a subscription to add it here.' : 'Tap the heart on a subscription to find it here later.'
+    : 'Tap the heart on a subscription to find it here later.'
   empty.querySelector('h2')!.textContent = title
   empty.querySelector('p')!.textContent = hint
   empty.querySelectorAll('svg').forEach((icon, i) => {
-    icon.style.display = i === (hasQuery ? 2 : inBag ? 0 : 1) ? '' : 'none'
+    icon.style.display = i === (hasQuery ? 2 : 1) ? '' : 'none'
   })
   announcement.textContent = title
 }
@@ -290,9 +292,7 @@ function showEmpty(hasQuery: boolean) {
 function refresh() {
   const query = search.value.trim().toLowerCase()
   clear.hidden = !search.value
-  const list = topic === 'Bag' ? bag : topic === 'Saved' ? saved : null
-  main.classList.toggle('bag-view', list === bag)
-  returnButton.hidden = list !== bag
+  const list = topic === 'Saved' ? saved : null
   let count = 0
   for (const card of cards) {
     const topics = topicsOf(card)
@@ -304,11 +304,9 @@ function refresh() {
     heart.setAttribute('aria-pressed', String(saved.has(card)))
     const add = card.querySelector('button.add')!
     const added = bag.has(card)
-    const removing = list === bag && added
-    add.toggleAttribute('data-remove', removing)
     add.setAttribute('aria-pressed', String(added))
-    add.setAttribute('aria-label', added ? 'Remove ' + name + ' from bag' : 'Add ' + name + ' to bag')
-    add.querySelector('span')!.textContent = removing ? 'Remove' : added ? 'Added' : 'Add'
+    add.setAttribute('aria-label', added ? 'View bag, ' + name + ' added' : 'Add ' + name + ' to bag')
+    add.querySelector('span')!.textContent = added ? 'Added' : 'Add'
   }
 
   categories.forEach((btn, index) => {
@@ -319,7 +317,7 @@ function refresh() {
   })
   marker.hidden = !!list
   savedButton.setAttribute('aria-pressed', String(list === saved))
-  bagButton.setAttribute('aria-pressed', String(list === bag))
+  bagButton.removeAttribute('aria-pressed')
   const badge = bagButton.querySelector('b')!
   badge.hidden = !bag.size
   if (badge.textContent !== String(bag.size)) {
@@ -339,8 +337,6 @@ function refresh() {
   if (!count) showEmpty(!!query)
   else announcement.textContent = count + (count === 1 ? ' subscription' : ' subscriptions') +
     (topic === 'All' ? '' : ' in ' + topic)
-  total.hidden = list !== bag || !bag.size || !!query
-  total.querySelector('strong')!.textContent = [...bag].reduce((sum, el) => sum + amount(el), 0).toFixed(2) + ' USDT'
   ordering.hidden = count < 2
   document.querySelector<HTMLElement>('.guide')!.hidden = !!list || !!query
 }
@@ -357,9 +353,9 @@ function select(value: string, position = 0, query = '') {
 
 // Checking a bag mid-scroll should not cost the shopper their place.
 let browsing = { topic: 'All', scroll: 0, query: '' }
-function openList(next: 'Bag' | 'Saved') {
+function openList(next: 'Saved') {
   if (topic === next) return select(browsing.topic, browsing.scroll, browsing.query)
-  if (topic !== 'Bag' && topic !== 'Saved') browsing = { topic, scroll: scrollY, query: search.value }
+  if (topic !== 'Saved') browsing = { topic, scroll: scrollY, query: search.value }
   select(next)
 }
 function updateEdge() {
@@ -368,8 +364,7 @@ function updateEdge() {
 updateEdge()
 window.addEventListener('scroll', updateEdge, { passive: true })
 
-// A removal can also happen inside the detail sheet. Stay near the same
-// position in the current sort order, including after taking out the last item.
+// Removing a saved item should keep keyboard focus near its former position.
 function focusAfterRemoval(card: HTMLElement) {
   const order = Array.from(grid.querySelectorAll<HTMLElement>('.offer'))
   const index = order.indexOf(card)
@@ -379,41 +374,46 @@ function focusAfterRemoval(card: HTMLElement) {
   target.focus({ preventScroll: true })
 }
 
-function toggle(list: Set<HTMLElement>, card: HTMLElement) {
-  const removed = list.delete(card)
-  if (!removed) list.add(card)
-  const name = nameOf(card)
+const basket = setupBag(bagState, refresh, card => openRoute('#bag/product/' + card.dataset.offer))
+let lastAdded: HTMLElement | undefined
+let addedAt = 0
+function add(card: HTMLElement) {
+  lastAdded = card
+  addedAt = performance.now()
+  bag.add(card)
+  bagState.save()
   refresh()
-  if (card.hidden) focusAfterRemoval(card)
-  announcement.textContent = name + (list === bag
-    ? removed ? ' removed from bag' : ' added to bag'
-    : removed ? ' removed from saved' : ' saved')
+  announcement.textContent = nameOf(card) + ' added to bag'
 }
 for (const card of cards) {
-  card.querySelector('.favorite')!.addEventListener('click', () => toggle(saved, card))
-  card.querySelector('.add')!.addEventListener('click', () => toggle(bag, card))
+  card.querySelector('.favorite')!.addEventListener('click', () => {
+    const removed = saved.delete(card)
+    if (!removed) saved.add(card)
+    savedState.save()
+    refresh()
+    if (card.hidden) focusAfterRemoval(card)
+    announcement.textContent = nameOf(card) + (removed ? ' removed from saved' : ' saved')
+  })
+  card.querySelector('.add')!.addEventListener('click', () => {
+    if (!bag.has(card)) return add(card)
+    if (lastAdded === card && performance.now() - addedAt < 325) return
+    basket.navigate('#bag')
+  })
 }
 sheetAdd.addEventListener('click', () => {
   const card = current!.closest<HTMLElement>('.offer')!
-  // Keep the next step in thumb reach. Removal stays explicit in the bag.
-  if (!bag.has(card)) bag.add(card)
-  else if (topic === 'Bag') bag.delete(card)
-  else {
-    visitBagOnClose = true
-    dismiss()
+  if (!bag.has(card)) {
+    add(card)
+    syncBagLabel()
     return
   }
-  syncBagLabel()
+  visitBagOnClose = !basket.active
+  dismiss()
 })
 for (const btn of categories) btn.addEventListener('click', () => select(btn.dataset.topic!))
 home.addEventListener('click', () => select('All'))
 savedButton.addEventListener('click', () => openList('Saved'))
-bagButton.addEventListener('click', () => openList('Bag'))
-returnButton.addEventListener('click', () => {
-  openList('Bag')
-  const target = search.value && search.offsetWidth ? search : bagButton
-  target.focus({ preventScroll: true })
-})
+bagButton.addEventListener('click', () => basket.navigate('#bag'))
 browse.addEventListener('click', () => {
   select('All')
   categories[0].focus({ preventScroll: true })
@@ -499,6 +499,15 @@ for (const event of ['pointerdown', 'focusin']) {
 }
 refresh()
 
+history.scrollRestoration = 'manual'
+if (location.hash === '#bag' || location.hash.startsWith('#bag/')) {
+  if (history.state?.forma !== location.hash) {
+    history.replaceState(null, '', location.pathname + location.search)
+    basket.navigate('#bag')
+  } else if (location.hash === '#bag/review' && !bag.size) {
+    history.replaceState({forma:'#bag'}, '', '#bag')
+  }
+}
 const initialHash = location.hash
 openedFromLink = triggers.has(initialHash)
 if (openedFromLink && history.state?.forma !== initialHash) {

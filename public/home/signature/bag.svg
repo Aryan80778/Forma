@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 176">
+  <defs>
+    <linearGradient id="paper" x2=".68" y2="1"><stop stop-color="#c2a3ff"/><stop offset=".18" stop-color="#9965f4"/><stop offset=".58" stop-color="#7940d8"/><stop offset="1" stop-color="#5825a8"/></linearGradient>
+    <linearGradient id="side" x2=".1" y2="1"><stop stop-color="#7542d8"/><stop offset="1" stop-color="#341572"/></linearGradient>
+    <linearGradient id="rope"><stop stop-color="#e0ccff"/><stop offset=".45" stop-color="#fff"/><stop offset="1" stop-color="#dbc4ff"/></linearGradient>
+    <filter id="blur" x="-60%" y="-300%" width="220%" height="700%"><feGaussianBlur stdDeviation="6"/></filter>
+    <filter id="lift" x="-.4" y="-.4" width="1.8" height="2"><feDropShadow dx="0" dy="3" stdDeviation="2" flood-color="#301264" flood-opacity=".3"/></filter>
+  </defs>
+  <ellipse cx="95" cy="153" rx="56" ry="6" fill="#421b81" opacity=".21" filter="url(#blur)"/>
+  <g transform="rotate(-7 96 96)">
+    <path d="M43 53Q45 48 53 47L132 42Q141 41 149 51L166 133Q167 143 137 153L100 143Z" fill="url(#side)"/>
+    <path d="M137 53L157 133L137 152Z" fill="#2d106a" opacity=".45"/>
+    <path d="M138 152L157 133L165 137Q163 144 138 152" fill="#7642cf"/>
+    <path d="M75 59V39a22 22 0 0 1 44 0v19" fill="none" stroke="#b694f5" stroke-width="7"/>
+    <path d="M43 55Q44 49 51 49L130 54Q138 55 138 63L143 143Q144 155 132 154L40 148Q29 147 31 136Z" fill="url(#paper)" stroke="#a379ec" stroke-width="1.2"/>
+    <path d="M42 60Q43 49 52 50L132 55Q137 56 137 64" fill="none" stroke="#e3cfff" stroke-width="1.6"/>
+    <g fill="#6534b7"><circle cx="67" cy="67" r="6"/><circle cx="111" cy="70" r="6"/></g>
+    <path d="M67 67V47C67 14 111 16 111 49V70" fill="none" stroke="url(#rope)" stroke-width="7.5" stroke-linecap="round" filter="url(#lift)"/>
+    <g transform="translate(72 85) scale(.72) rotate(4)" filter="url(#lift)">
+      <path d="M9 19L2 62Q16 62 19 47L24 19L33 9Q13 9 9 19" fill="#d6baff"/>
+      <path d="M1 37Q2 20 16 20H33Q30 32 19 32H12Q4 32 1 37" fill="#faf5ff"/>
+      <path d="M8 23Q11 0 31 0H44Q42 13 29 13H24Q14 13 8 23" fill="#fff"/>
+    </g>
+  </g>
+</svg>
