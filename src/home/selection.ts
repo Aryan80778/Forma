@@ -118,16 +118,18 @@ const order = [
 const position = new Map(order.map((id, index) => [id, index]))
 const rank = (item: StoreOffer) => position.get(item.id) ?? order.length
 
-export const subscriptions = [...catalog, music]
+const storefront = [...catalog, music]
   .map(sampleOffer)
-  .filter(item => quantityLimit(item) > 0)
   .sort((a, b) => rank(a) - rank(b))
+
+export const subscriptions = storefront.filter(item => quantityLimit(item) > 0)
+export const unavailable = storefront.filter(item => !quantityLimit(item))
 
 export function detailFor(item: StoreOffer) {
   const { name, description, category, validity, delivery, timing, price } = item
   return {
     name, description, category, validity, delivery, timing,
-    price, limit: quantityLimit(item),
+    requirement: item.requirement, price, limit: quantityLimit(item),
     uses: alsoUsefulFor[item.id],
     amount: (price / 100).toFixed(2),
     categoryIcon: categoryIcon(category),

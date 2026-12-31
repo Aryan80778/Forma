@@ -16,7 +16,7 @@ export function selection(cards: HTMLElement[], key: string) {
         if (!card) continue
         items.add(card)
         if (key === 'bag' && Number.isSafeInteger(count) && count > 1) {
-          quantities.set(card, Math.min(count, product(card).limit))
+          quantities.set(card, Math.min(count, product(card).limit || 1))
         }
       }
     }
@@ -140,7 +140,15 @@ export function setupBag(
 
   function renderSummary() {
     let cents = 0
-    for (const card of items) cents += product(card).price * quantity(card)
+    let blocked = false
+    for (const card of items) {
+      const item = product(card)
+      if (item.limit) cents += item.price * quantity(card)
+      else blocked = true
+    }
+    get('.stock-message').hidden = !blocked
+    get<HTMLButtonElement>('.bag-next').disabled = blocked
+    get('.subtotal p').textContent = blocked ? 'Available items' : 'Bag total'
     bagTotal = (cents / 100).toFixed(2) + ' USDT'
     get('.subtotal strong').replaceChildren((cents / 100).toFixed(2) + ' ', text('small','USDT'))
     get('#bag-title span').textContent = String(count())
@@ -164,7 +172,8 @@ export function setupBag(
     const bottom = row.querySelector<HTMLElement>('.line-bottom')!
     const price = row.querySelector('.line-price b')!
     const validity = row.querySelector('.line-terms')!
-    row.querySelector('.line-access')!.textContent = item.delivery + ' · ' + item.timing
+    row.toggleAttribute('data-unavailable', !item.limit)
+    row.querySelector('.line-access')!.textContent = !item.limit ? 'Currently unavailable' : item.delivery + ' · ' + item.timing
     function update(n: number) {
       validity.textContent = n === 1 ? item.validity : item.validity + ' · ' + item.amount + ' USDT each'
       price.textContent = amount(item, n)
@@ -252,6 +261,10 @@ export function setupBag(
   }
 
   function openPanel(review: boolean) {
+    if (review && [...items].some(card => !product(card).limit)) {
+      history.replaceState({forma:'#bag'}, '', '#bag')
+      return
+    }
     if (panel) return
     const dialog = fromTemplate<HTMLDialogElement>('panel-template')
     panel = dialog

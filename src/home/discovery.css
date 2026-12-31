@@ -1,0 +1,79 @@
+.list-title { display:flex; gap:.55rem; align-items:center; min-width:0 }
+.result-count {
+  display:grid; place-items:center; background:var(--tint); color:var(--accent);
+  min-width:1.65rem; min-height:1.65rem; padding-inline:.38rem; border-radius:1rem;
+  font-size:.91rem; font-weight:700; font-variant-numeric:tabular-nums;
+}
+.empty .reset-search {
+  margin-top:0; padding-block:.4rem; color:var(--accent); background:none; box-shadow:none;
+}
+.sort-caption { display:none }
+.sorting { overflow:hidden }
+.sorting .ordering:before { z-index:10 }
+.sorting #sort-options { z-index:12 }
+.sorting .sort[aria-expanded=true] { z-index:11 }
+@container frame (width < 36rem) {
+  .sorting .sort[aria-expanded=true] { z-index:auto }
+  .ordering:has(.sort[aria-expanded=true])::before { background:#23173854 }
+  .sort-caption { display:block; padding:.8rem .84rem .88rem; letter-spacing:normal }
+  .sort-caption h2 { margin:0; font-size:1.36rem; letter-spacing:-.035em; font-weight:725 }
+  .sort-caption p { color:var(--secondary); font-weight:455; font-size:.9rem; line-height:1.45; margin-top:.22rem }
+  #sort-options {
+    position:fixed; inset:auto 0 0; width:100%; border-radius:1.75rem 1.75rem 0 0;
+    padding:.65rem .85rem calc(1.05rem + env(safe-area-inset-bottom));
+    box-shadow:0 -6px 36px #22173414; max-height:calc(100dvh - 12px);
+    overflow:auto; overscroll-behavior:contain; transform-origin:bottom center;
+  }
+  #sort-options button {
+    min-height:max(48px,3.25rem); font-size:1rem; padding:.6rem .9rem;
+    font-weight:560; border-radius:1rem; letter-spacing:-.012em;
+  }
+  #sort-options button[aria-pressed=true] { font-weight:690 }
+  #sort-options button:focus-visible { outline-offset:-2px }
+  #sort-options svg { width:1.3rem; height:1.3rem }
+  @media (prefers-reduced-motion:no-preference) {
+    #sort-options:not([hidden]) { animation:sort-up 195ms cubic-bezier(.2,.78,.25,1) }
+    @keyframes sort-up { from { transform:translateY(28px); opacity:.6 } }
+  }
+}
+@container frame (width < 20rem) {
+  .sort-caption p { display:none }
+  .sort-caption h2 { font-size:1rem }
+  #sort-options { padding:.3rem .5rem calc(.58rem + env(safe-area-inset-bottom)) }
+  #sort-options button { min-height:48px; padding:.43rem .6rem; font-size:.84rem; gap:.25rem }
+  #sort-options svg { width:19px; height:19px }
+}
+.requirement {
+  border-left:3px solid #a582ed; background:#f6f2ff; color:#4b3279;
+  margin-top:.8rem; padding:.68rem .8rem; border-radius:0 .75rem .75rem 0;
+  font-size:.93rem; line-height:1.4; font-weight:550; text-wrap:pretty;
+}
+.has-terms .product-facts { margin-top:.75rem }
+.has-terms .product-facts > div { min-height:2.66rem; padding-block:.36rem }
+@media (max-height:720px) and (max-width:543px) {
+  #product-sheet.has-terms { --art-height:min(52vw,29svh) }
+  .has-terms .requirement { margin-top:.48rem; padding:.4rem .6rem; font-size:.89rem }
+  .has-terms .product-facts { margin-top:.44rem }
+  .has-terms .product-facts > div { min-height:2.22rem; padding-block:.24rem }
+  .has-terms #product-description { text-wrap:pretty }
+}
+@media (max-height:610px) and (max-width:543px) {
+  #product-sheet.has-terms { --art-height:min(51vw,28.5svh) }
+  .has-terms #product-description { margin-top:.28rem; line-height:1.32; font-size:.94rem }
+  .has-terms #product-title { margin-top:.25rem }
+  .has-terms .sheet-body { padding-block:.48rem .12rem }
+}
+.offer[data-unavailable] .cost { flex-wrap:wrap; row-gap:.38rem; margin-right:0 }
+.offer[data-unavailable] .add {
+  margin:0; height:auto; width:auto; font-size:.83rem; color:#73501d; display:flex;
+  padding:.24rem .45rem; background:#fff3dd; border-radius:.55rem; pointer-events:none
+}
+.offer[data-unavailable] .add span { display:inline }
+.offer[data-unavailable] .add::before,.offer[data-unavailable] .add svg,.sheet-add:disabled svg { display:none }
+.sheet-total:has(.sheet-buy[hidden]) .sheet-add:disabled, .bag-next:disabled {
+  background:#efedf4; color:#665c76; box-shadow:none; cursor:default; filter:none;
+}
+.bag-summary > .stock-message:not([hidden]) {
+  display:block; grid-column:1/-1; font-weight:550; font-size:.94rem; color:#833d1a;
+}
+.bag-line[data-unavailable] .line-access { font-weight:635; color:#884e19 }

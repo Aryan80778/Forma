@@ -37,3 +37,15 @@ export const audit = async (page: Page) => {
     )
     .toEqual([])
 }
+
+// Exercise the same requirement check that a shopper encounters on the grid.
+export async function addAllOffers(page: Page) {
+  await page.locator('.offer:not(:has([data-requirement])) .add').evaluateAll(buttons => buttons.forEach(b => (b as HTMLButtonElement).click()))
+  for (const add of await page.locator('.offer:has([data-requirement]) .add').all()) {
+    await add.tap()
+    await expect(page.locator('.requirement')).toBeVisible()
+    await page.locator('.sheet-add').tap()
+    await page.locator('.sheet-close').tap()
+    await expect(page.locator('#product-sheet')).toBeHidden()
+  }
+}

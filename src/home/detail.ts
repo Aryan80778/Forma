@@ -1,4 +1,6 @@
 import { selection, setupBag, reviewProduct } from './bag.ts'
+import { normalize, searchRank, suggest } from './discovery.ts'
+import './discovery.css'
 import type { ProductDetail } from './selection.ts'
 
 const sheet = document.querySelector<HTMLDialogElement>('#product-sheet')!
@@ -55,6 +57,12 @@ function populate(button: HTMLButtonElement) {
   for (const icon of sheet.querySelectorAll<HTMLImageElement>('[data-timing] img')) {
     icon.hidden = icon.getAttribute('src') !== product.timingIcon
   }
+  const condition = sheet.querySelector<HTMLElement>('.requirement')!
+  const unavailable = !product.limit
+  condition.textContent = unavailable ? 'Currently unavailable. You can still save this offer for later.' : product.requirement ?? ''
+  condition.hidden = !condition.textContent
+  sheet.classList.toggle('has-terms', !condition.hidden)
+  sheet.querySelector<HTMLElement>('[data-value=timing]')!.parentElement!.hidden = unavailable
   showArt(button)
   syncBagLabel()
 }
@@ -137,12 +145,13 @@ async function leave() {
 // A real history entry lets phone Back dismiss the sheet and Forward reopen it.
 // Opening a shared link creates a local catalog entry beneath it exactly once.
 function openRoute(hash: string) {
+  remember()
   history.pushState({ forma: hash }, '', hash)
   present(triggers.get(hash.replace('#bag/product/', '#product/'))!)
 }
 
 let direct: HTMLDialogElement | undefined
-function syncRoute() {
+function syncRoute(event?:Event) {
   const review = history.state?.review === location.hash
   if (direct && !review) {
     direct.close()
@@ -153,11 +162,15 @@ function syncRoute() {
   if (button) {
     basket.sync(location.hash)
     present(button)
-    if (review && !direct) {
+    if (review && !direct && !button.closest<HTMLElement>('.offer')!.dataset.unavailable) {
       direct = reviewProduct(button.closest('.offer')!, () => history.back())
     }
   } else if (current) void leave()
-  else basket.sync(location.hash)
+  else {
+    const wasInBag = basket.active
+    basket.sync(location.hash)
+    if (event?.type === 'popstate' && !wasInBag && !location.hash) restoreList()
+  }
 }
 
 function dismiss() {
@@ -171,8 +184,15 @@ function dismiss() {
   void leave()
 }
 
-for (const button of document.querySelectorAll<HTMLButtonElement>('.product-open')) {
-  const hash = '#product/' + button.closest<HTMLElement>('.offer')!.dataset.offer
+// Keep inactive offers out of the normal grid but available to stored IDs and shared links.
+const inactive = Array.from(document.querySelector<HTMLTemplateElement>('#inactive-offers')!.content.querySelectorAll<HTMLElement>('.offer'))
+const grid = document.querySelector('.grid')!
+const cards = [...grid.querySelectorAll<HTMLElement>('.offer'), ...inactive]
+for (const card of cards) {
+  const button = card.querySelector<HTMLButtonElement>('.product-open')!
+  const product:ProductDetail = JSON.parse(button.dataset.details!)
+  if (product.requirement) button.dataset.requirement = 'true'
+  const hash = '#product/' + card.dataset.offer
   triggers.set(hash, button)
   button.addEventListener('click', () => openRoute(hash))
 }
@@ -238,8 +258,6 @@ stage.addEventListener('pointerup', release)
 stage.addEventListener('pointercancel', release)
 stage.addEventListener('lostpointercapture', release)
 
-const grid = document.querySelector('.grid')!
-const cards = Array.from(grid.querySelectorAll<HTMLElement>('.offer'))
 const categories = document.querySelectorAll<HTMLButtonElement>('[data-topic]')
 const savedState = selection(cards, 'saved')
 const bagState = selection(cards, 'bag')
@@ -272,39 +290,78 @@ let sortIndex = 0
 
 // Use the original catalog sequence to break ties and restore All exactly.
 function arrange() {
-  const ordered = cards.slice()
+  const ordered = cards.filter(card => !card.hasAttribute('data-unavailable') || !card.hidden)
+  for (const card of inactive) if (card.hidden) card.remove()
   if (sortIndex === 1) ordered.sort((a,b) => amount(a) - amount(b))
   else if (sortIndex === 2) ordered.sort((a,b) => amount(b) - amount(a))
   else if (sortIndex === 3) ordered.sort((a,b) => nameOf(a).localeCompare(nameOf(b), 'en'))
   else ordered.sort((a,b) => Number(b.dataset.category === topic) - Number(a.dataset.category === topic))
+  if (search.value.trim() && !sortIndex) {
+    ordered.sort((a,b) => searchRank(a,search.value) - searchRank(b,search.value))
+  }
   if (ordered.some((item, i) => grid.children[i] !== item)) grid.append(...ordered)
 }
 
 function syncBagLabel() {
-  const added = bag.has(current!.closest('.offer')!)
+  const card = current!.closest<HTMLElement>('.offer')!
+  const added = bag.has(card)
+  const unavailable = !!card.dataset.unavailable
+  sheetAdd.disabled = unavailable && !basket.active
   sheet.querySelector<HTMLElement>('.price-label')!.hidden = added
   sheet.querySelector<HTMLElement>('.in-bag')!.hidden = !added
-  const label = basket.active ? 'Back to bag' : added ? 'View bag' : 'Add to bag'
+  const label = basket.active ? 'Back to bag' : unavailable ? 'Unavailable' : added ? 'View bag' : 'Add to bag'
   sheetAdd.querySelector('span')!.textContent = label
   sheetAdd.setAttribute('aria-label', label)
   sheetAdd.toggleAttribute('data-added', added)
-  sheet.querySelector<HTMLButtonElement>('.sheet-buy')!.hidden = basket.active
+  sheet.querySelector<HTMLButtonElement>('.sheet-buy')!.hidden = basket.active || unavailable
 }
 
-function showEmpty(hasQuery: boolean) {
-  const title = hasQuery ? 'No matches' : 'Nothing saved yet'
-  const hint = hasQuery ? 'Try a different name or browse all subscriptions.'
-    : 'Tap the heart on a subscription to find it here later.'
+const resetSearch = empty.querySelector<HTMLButtonElement>('.reset-search')!
+const resultCount = document.querySelector<HTMLElement>('.result-count')!
+function clearQuery() {
+  search.value = ''
+  refresh()
+  remember()
+  search.focus({preventScroll:true})
+  window.scrollTo(0,0)
+}
+resetSearch.onclick = clearQuery
+function showEmpty(query:string) {
+  const scoped = topic !== 'All'
+  const outside = scoped && cards.some(card => matchesSearch(card,query,false))
+  const correction = suggest(query)
+  const title = !query ? 'Nothing saved yet' : scoped ? 'No matches in ' + topic : 'No matches'
+  const hint = !query ? 'Tap the heart on a subscription to compare it here.'
+    : outside ? 'There are matching subscriptions outside this list.'
+    : correction ? 'Did you mean ' + correction + '?' : 'Try a product name like ChatGPT or a category like Design.'
   empty.querySelector('h2')!.textContent = title
   empty.querySelector('p')!.textContent = hint
-  empty.querySelectorAll('svg').forEach((icon, i) => {
-    icon.style.display = i === (hasQuery ? 2 : 1) ? '' : 'none'
-  })
-  announcement.textContent = title
+  empty.querySelectorAll('svg').forEach((icon,i) => icon.style.display = i === (query ? 2 : 1) ? '' : 'none')
+  resetSearch.hidden = !query || !(outside || correction)
+  browse.textContent = !query ? 'Browse subscriptions' : outside ? 'Search all subscriptions'
+    : correction ? 'Search for ' + correction : 'Clear search'
+  browse.onclick = () => {
+    if (!query) {
+      select('All')
+      remember()
+      categories[0].focus({preventScroll:true})
+    } else if (outside || correction) {
+      select('All',0,outside ? query : correction!)
+      remember()
+      search.blur()
+    } else clearQuery()
+  }
+  announcement.textContent = title + '. ' + hint
+}
+
+function matchesSearch(card:HTMLElement, query:string, savedView:boolean) {
+  const rank = searchRank(card,query)
+  if (card.dataset.unavailable && !savedView) return normalize(query).length >= 3 && rank < 3
+  return Number.isFinite(rank)
 }
 
 function refresh() {
-  const query = search.value.trim().toLowerCase()
+  const query = search.value.trim()
   clear.hidden = !search.value
   const list = topic === 'Saved' ? saved : null
   let count = 0
@@ -312,17 +369,26 @@ function refresh() {
     const topics = topicsOf(card)
     const match = list ? list.has(card) : topic === 'All' || topics.includes(topic)
     const name = nameOf(card)
-    card.hidden = !match || ![name, ...topics].some(text => text.toLowerCase().includes(query))
+    const unavailable = !!card.dataset.unavailable
+    card.hidden = !match || !matchesSearch(card,query,!!list)
     if (!card.hidden) count++
     const heart = card.querySelector('button.favorite')!
     heart.setAttribute('aria-pressed', String(saved.has(card)))
-    const add = card.querySelector('button.add')!
+    const add = card.querySelector<HTMLButtonElement>('button.add')!
     const added = bag.has(card)
     add.setAttribute('aria-pressed', String(added))
     add.setAttribute('aria-label', added ? 'View bag, ' + name + ' added' : 'Add ' + name + ' to bag')
     add.querySelector('span')!.textContent = added ? 'Added' : 'Add'
+    if (unavailable) {
+      add.disabled = true
+      add.setAttribute('aria-label',name + ' unavailable')
+      add.querySelector('span')!.textContent = 'Unavailable'
+    } else if (!added && card.querySelector<HTMLElement>('.product-open')!.dataset.requirement) {
+      add.setAttribute('aria-label', 'Add ' + name + ' to bag, review requirements first')
+    }
   }
 
+  arrange()
   categories.forEach((btn, index) => {
     if (topic === btn.dataset.topic) {
       btn.setAttribute('aria-current', 'true')
@@ -346,10 +412,13 @@ function refresh() {
   }
   bagButton.setAttribute('aria-label', 'Bag, ' + units + (units === 1 ? ' item' : ' items'))
   title.textContent = query ? 'Results' : topic === 'All' ? 'Subscriptions' : topic
+  resultCount.hidden = !query && !list
+  resultCount.textContent = String(count)
+  resultCount.setAttribute('aria-label',count + (count===1 ? ' subscription' : ' subscriptions'))
   search.placeholder = topic === 'All' ? 'Search apps and tools' : 'Search in ' + topic
   search.setAttribute('aria-label', search.placeholder)
   empty.hidden = !!count
-  if (!count) showEmpty(!!query)
+  if (!count) showEmpty(query)
   else announcement.textContent = count + (count === 1 ? ' subscription' : ' subscriptions') +
     (topic === 'All' ? '' : ' in ' + topic)
   ordering.hidden = count < 2
@@ -358,7 +427,6 @@ function refresh() {
 
 function select(value: string, position = 0, query = '') {
   topic = value
-  arrange()
   search.value = query
   masthead.classList.toggle('searching', !!query)
   find.setAttribute('aria-expanded', String(!!query))
@@ -366,12 +434,47 @@ function select(value: string, position = 0, query = '') {
   window.scrollTo(0, position)
 }
 
-// Checking a bag mid-scroll should not cost the shopper their place.
-let browsing = { topic: 'All', scroll: 0, query: '' }
+// Only opening a layer adds a history entry. Typing and choosing a sort never do.
+type View = {topic:string; scroll:number; query:string; sort:number; searching:boolean; layer:string}
+function snapshot(layer = history.state?.list?.layer || 'catalog'): View {
+  return {topic, query:search.value, scroll:scrollY, sort:sortIndex,
+    searching:masthead.classList.contains('searching'), layer}
+}
+function remember() {
+  if (!location.hash) history.replaceState({list:snapshot()}, '', location.href)
+}
+function pushView(layer:string) {
+  remember()
+  history.pushState({list:snapshot(layer)}, '', location.href)
+}
+let pendingSort: number | undefined
+function restoreList() {
+  const view = history.state?.list as View | undefined
+  if (!view) return
+  const wasSorting = !options.hidden
+  const wasSearching = masthead.classList.contains('searching')
+  const wasSaved = topic === 'Saved'
+  hideOptions()
+  setOrder(pendingSort ?? view.sort)
+  const sorted = pendingSort !== undefined
+  pendingSort = undefined
+  select(view.topic, sorted ? 0 : view.scroll, view.query)
+  if (view.searching) expandSearch()
+  if (view.layer === 'sort') showOptions()
+  else if (wasSorting) sort.focus({preventScroll:true})
+  else if (wasSearching && !view.searching && find.offsetWidth) find.focus({preventScroll:true})
+  else if (wasSaved) savedButton.focus({preventScroll:true})
+  remember()
+}
 function openList(next: 'Saved') {
-  if (topic === next) return select(browsing.topic, browsing.scroll, browsing.query)
-  if (topic !== 'Saved') browsing = { topic, scroll: scrollY, query: search.value }
+  if (topic === next) {
+    if (history.state?.list?.layer === 'saved') return history.back()
+    return select('All')
+  }
+  pushView('saved')
+  setOrder(0)
   select(next)
+  remember()
 }
 function updateEdge() {
   header.classList.toggle('raised', scrollY > 1)
@@ -395,6 +498,7 @@ let addedAt = 0
 function add(card: HTMLElement) {
   lastAdded = card
   addedAt = performance.now()
+  if (card.dataset.unavailable) return
   bag.add(card)
   bagState.save()
   refresh()
@@ -410,13 +514,18 @@ for (const card of cards) {
     announcement.textContent = nameOf(card) + (removed ? ' removed from saved' : ' saved')
   })
   card.querySelector('.add')!.addEventListener('click', () => {
-    if (!bag.has(card)) return add(card)
+    if (!bag.has(card)) {
+      const button = card.querySelector<HTMLButtonElement>('.product-open')!
+      if (button.dataset.requirement) return button.click()
+      return add(card)
+    }
     if (lastAdded === card && performance.now() - addedAt < 325) return
+    remember()
     basket.navigate('#bag')
   })
 }
 sheet.querySelector('.sheet-buy')!.addEventListener('click', () => {
-  if (!current || direct) return
+  if (!current || direct || current.closest<HTMLElement>('.offer')!.dataset.unavailable) return
   history.pushState({ forma: location.hash, review: location.hash }, '', location.href)
   syncRoute()
 })
@@ -433,11 +542,8 @@ sheetAdd.addEventListener('click', () => {
 for (const btn of categories) btn.addEventListener('click', () => select(btn.dataset.topic!))
 home.addEventListener('click', () => select('All'))
 savedButton.addEventListener('click', () => openList('Saved'))
-bagButton.addEventListener('click', () => basket.navigate('#bag'))
-browse.addEventListener('click', () => {
-  select('All')
-  categories[0].focus({ preventScroll: true })
-})
+bagButton.addEventListener('click', () => { remember(); basket.navigate('#bag') })
+
 
 // Keep a mobile query visible across product visits and orientation changes.
 function expandSearch() {
@@ -445,13 +551,17 @@ function expandSearch() {
   find.setAttribute('aria-expanded', 'true')
 }
 function closeSearch() {
+  search.blur()
+  if (history.state?.list?.layer === 'search') return history.back()
   select(topic)
   if (find.offsetWidth) find.focus({ preventScroll: true })
   else search.blur()
 }
 find.addEventListener('click', () => {
+  if (history.state?.list?.layer !== 'search') pushView('search')
   window.scrollTo(0, 0)
   expandSearch()
+  remember()
   search.focus({ preventScroll: true })
 })
 back.addEventListener('click', closeSearch)
@@ -459,6 +569,7 @@ search.addEventListener('focus', expandSearch)
 search.addEventListener('input', () => {
   refresh()
   if (scrollY) window.scrollTo(0, 0)
+  remember()
 })
 search.addEventListener('keydown', event => {
   if (event.isComposing) return
@@ -471,58 +582,71 @@ search.addEventListener('keydown', event => {
     else closeSearch()
   }
 })
-clear.addEventListener('click', () => {
-  search.value = ''
-  refresh()
-  search.focus({ preventScroll: true })
-})
+clear.addEventListener('click', clearQuery)
 
 // The sort choices are ordinary buttons, with visible current state and
 // optional arrow-key navigation. Never reorder products just by opening it.
-function closeOptions(returnFocus = false) {
+function hideOptions() {
   options.hidden = true
+  document.documentElement.classList.remove('sorting')
   sort.setAttribute('aria-expanded', 'false')
-  if (returnFocus) sort.focus({ preventScroll: true })
+}
+function closeOptions() {
+  if (options.hidden) return
+  if (history.state?.list?.layer === 'sort') history.back()
+  else hideOptions()
+}
+function showOptions() {
+  options.hidden = false
+  document.documentElement.classList.add('sorting')
+  sort.setAttribute('aria-expanded','true')
+  choices[sortIndex].focus({preventScroll:true})
+}
+function setOrder(index:number) {
+  sortIndex = index
+  choices.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)))
+  sort.classList.toggle('chosen',index !== 0)
+  sort.querySelector('span')!.textContent = ['Sort','Price ↑','Price ↓','A–Z'][index]
+  sort.setAttribute('aria-label',index ? sort.querySelector('span')!.textContent + ', sort subscriptions, ' + choices[index].textContent : 'Sort subscriptions')
 }
 sort.addEventListener('click', () => {
   if (!options.hidden) return closeOptions()
-  options.hidden = false
-  sort.setAttribute('aria-expanded', 'true')
-  options.querySelector<HTMLButtonElement>('[aria-pressed=true]')!.focus({ preventScroll: true })
+  pushView('sort')
+  showOptions()
 })
-choices.forEach((choice, i) => choice.addEventListener('click', () => {
-  sortIndex = i
-  arrange()
-  choices.forEach(btn => btn.setAttribute('aria-pressed', String(choice === btn)))
-  sort.classList.toggle('chosen', i !== 0)
-  sort.querySelector('span')!.textContent = ['Sort', 'Price ↑', 'Price ↓', 'A–Z'][i]
-  sort.setAttribute('aria-label', i ? 'Sort subscriptions, ' + choice.textContent : 'Sort subscriptions')
-  announcement.textContent = 'Sorted by ' + choice.textContent
-  closeOptions(true)
+choices.forEach((choice,i)=>choice.addEventListener('click',()=>{
+  pendingSort = i
+  closeOptions()
 }))
 ordering.addEventListener('click', event => {
-  if (event.target === ordering) closeOptions(true)
+  if (event.target === ordering) closeOptions()
 })
 ordering.addEventListener('keydown', event => {
   if (options.hidden) return
-  if (event.key === 'Escape') return closeOptions(true)
+  if (event.key === 'Escape') return closeOptions()
+  if (event.key === 'Tab') {
+    event.preventDefault()
+    const i = choices.indexOf(document.activeElement as HTMLButtonElement)
+    choices[(i + (event.shiftKey ? -1 : 1) + choices.length) % choices.length].focus()
+    return
+  }
   if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
   event.preventDefault()
   const delta = event.key === 'ArrowUp' ? -1 : 1
   const index = choices.indexOf(document.activeElement as HTMLButtonElement)
   choices[(index + delta + choices.length) % choices.length].focus()
 })
-for (const event of ['pointerdown', 'focusin']) {
-  document.addEventListener(event, e => {
-    if (!options.hidden && !ordering.contains(e.target as Node)) closeOptions()
-  })
-}
+document.addEventListener('pointerdown', e => {
+  if (!options.hidden && !ordering.contains(e.target as Node)) closeOptions()
+})
 refresh()
 
 history.scrollRestoration = 'manual'
+if (!location.hash && history.state?.list) restoreList()
 if (location.hash === '#bag' || location.hash.startsWith('#bag/')) {
   if (history.state?.forma !== location.hash) {
     history.replaceState(null, '', location.pathname + location.search)
+    remember()
     basket.navigate('#bag')
   } else if (location.hash === '#bag/review' && !bag.size) {
     history.replaceState({forma:'#bag'}, '', '#bag')

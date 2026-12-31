@@ -3,7 +3,7 @@ import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { categories } from '../catalog.ts'
 import type { StoreOffer as Offer } from './offers.ts'
-import { activation, categoryIcon, detailFor, objectIcon, subscriptions, topicsFor } from './selection.ts'
+import { activation, categoryIcon, detailFor, objectIcon, subscriptions, unavailable, topicsFor } from './selection.ts'
 
 const symbols = {
   trash: <path d="M3.5 6.2h17M9 6V3.7Q9 3 10 3h4q1 0 1 .7V6M5.6 6.4l.85 12.4q.15 2 2.2 2h6.7q2 0 2.2-2l.85-12.4M10 10v7m4-7v7" />,
@@ -132,10 +132,10 @@ function Card({ item, priority }: { item: Offer; priority: boolean }) {
   const details = detailFor(item)
   const artwork = '/home/enamel/' + item.artwork
   return (
-    <li className="offer" data-offer={item.id} data-category={item.category} data-topics={topicsFor(item).join('|')}>
+    <li className="offer" data-unavailable={details.limit ? undefined : true} data-offer={item.id} data-category={item.category} data-topics={topicsFor(item).join('|')}>
       <div className="picture">
         <img
-          src={item.cover || artwork + '.webp'}
+          src={item.cover || (id === 'replit-core' ? '/home/enamel/claude.webp' : artwork + '.webp')}
           alt=""
           width="1536"
           height="960"
@@ -209,9 +209,10 @@ function ProductSheet() {
           </div>
           <h2 id="product-title" data-value="name" />
           <p id="product-description" data-value="description" />
+          <p className="requirement" hidden />
           <dl className="product-facts">
             <div>
-              <dt><span data-calendar=""><img width="26" height="26" fetchPriority="low" src={objectIcon('calendar')} alt="" /></span>Validity</dt>
+              <dt><span data-calendar=""><img width="26" height="26" fetchPriority="low" src={objectIcon('calendar')} alt="" /></span>Valid for</dt>
               <dd data-value="validity" />
             </div>
             <div>
@@ -273,6 +274,7 @@ function Ordering() {
         <span>Sort</span>
       </button>
       <div id="sort-options" role="group" aria-label="Sort by" hidden>
+        <div className="sort-caption"><h2>Sort by</h2><p>Prices cover the full subscription period.</p></div>
         {['Recommended', 'Price low to high', 'Price high to low', 'Name A to Z'].map((text, index) => (
           <button key={text} aria-pressed={index === 0}>
             {text}
@@ -293,6 +295,7 @@ function EmptyList() {
       <h2 />
       <p />
       <button>Browse subscriptions</button>
+      <button className="reset-search" hidden>Clear search</button>
     </div>
   )
 }
@@ -320,6 +323,7 @@ function BagView() {
         </div>
         <aside className="bag-summary" aria-label="Bag summary">
           <h2>Summary</h2>
+          <p className="stock-message" hidden>Remove unavailable items to continue.</p>
           <div className="subtotal">
             <p>Bag total</p>
             <strong />
@@ -372,7 +376,10 @@ function Storefront() {
       <Masthead />
       <main className="wrap">
         <div className="heading">
-          <h1 id="catalog-title">Subscriptions</h1>
+          <div className="list-title">
+            <h1 id="catalog-title">Subscriptions</h1>
+            <span className="result-count" hidden />
+          </div>
           <Ordering />
         </div>
         <ul className="grid" aria-labelledby="catalog-title">
@@ -390,6 +397,9 @@ function Storefront() {
           <p className="note">USDT prices cover the full period shown.</p>
         </div>
       </footer>
+      <template id="inactive-offers">
+        {unavailable.map(item => <Card key={item.id} item={item} priority={false} />)}
+      </template>
       <BagView />
       <ProductSheet />
     </>

@@ -18,6 +18,14 @@ Is version mein V15 ka violet wordmark, seller ka naam aur compact header hain. 
 - Browser Back aur top Back same shopping position par laate hain. Bag ke product view se wapas Bag khulta hai. Remove sirf Bag row mein hai. Undo Bag chhodne tak available hai, including the last removed item.
 - Categories ka faisla abhi 16 sample offers ke basis par hai. Real shoppers ke saath dekhna hoga ki Work aur AI tools se alag products mil rahe hain ya nahi.
 
+## Stage 2 · Search, Sort aur Saved
+
+- Search mein “chat gpt” aur “chat-gpt” teeno offers dikhate hain. “copliot” par suggestion tabhi apply hota hai jab customer use chune. Code mein “spotify” dhoondhne par wohi query poore catalog mein chala sakte hain.
+- Phone par Sort neeche se khulta hai. Desktop par options trigger ke paas milte hain. Price sort poore period ke USDT amount par hai. Browser Back se Saved ke pehle wali category, query, sort aur scroll position wapas milti hai.
+- Plus ka design aur normal quick add wahi hai. Agar offer mein `requirement` hai toh plus pehle detail kholta hai. YouTube Premium ka US region aur ChatGPT Pro ka separate account fictional examples hain, verified product policies nahi.
+- Replit Core unavailable example hai. Name search, direct URL, purani Saved list aur Bag mein iska context milta hai. Aise offers ka amount total mein nahi judta aur unhe hataane ke baad hi review khulta hai.
+- Matching aur suggestions `src/home/discovery.ts` mein hain. Sort, counts aur conditions ki styles `src/home/discovery.css` mein hain.
+
 ## Aage ke edits
 
 Offers `src/catalog.ts` mein hain. Storefront ke sample limits aur delivery overrides `src/home/offers.ts` mein hain. Homepage ka order aur extra categories ke use cases `src/home/selection.ts` mein hain. Layout `src/home/Home.tsx`, `home.css` aur `detail.css` mein hai. Browser interactions `detail.ts` mein hain. Bag ka state aur layout `src/home/bag.ts` aur `src/home/bag.css` mein hai. Empty bag illustration `public/home/signature/bag.svg` mein hai.

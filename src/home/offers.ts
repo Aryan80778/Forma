@@ -6,17 +6,18 @@ export type StoreOffer = Omit<Offer, 'delivery'> & {
   delivery: Delivery
   maxQuantity?: number
   stock?: number
+  requirement?: string
 }
 
 // Fixture overrides for the storefront only. Limits are per offer, never per brand or delivery type.
-const options: Record<string, Partial<Pick<StoreOffer, 'delivery' | 'maxQuantity' | 'stock'>>> = {
+const options: Record<string, Partial<Pick<StoreOffer, 'delivery' | 'maxQuantity' | 'stock' | 'requirement'>>> = {
   'claude-pro': { maxQuantity: 5, stock: 8 },
   'figma-pro': { maxQuantity: 5, stock: 3 },
   'spotify-premium': { maxQuantity: 4 },
   'cursor-pro': { delivery: 'Redeem link' },
-  'chatgpt-pro': { delivery: 'Email & password', maxQuantity: 2 },
+  'chatgpt-pro': { delivery: 'Email & password', maxQuantity: 2, requirement: 'Includes a separate account. Your current plan won’t change.' },
   'apple-music': { maxQuantity: 5 },
-  'youtube-premium': { maxQuantity: 3 },
+  'youtube-premium': { maxQuantity: 3, requirement: 'US accounts only.' },
 }
 
 export function sampleOffer(offer: Offer): StoreOffer {

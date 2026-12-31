@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { audit, phone, serveBuild } from './app'
+import { addAllOffers, audit, phone, serveBuild } from './app'
 import { catalog, categories } from '../src/catalog'
 import { subscriptions, topicsFor } from '../src/home/selection'
 
@@ -271,10 +271,8 @@ test('View bag returns to the same mobile query and category when browsing resum
 
 test('Bag rows keep titles and complete prices clear of removal at small and large widths', async ({ page }) => {
   await page.goto('/')
-  await page.evaluate(async () => {
-    await document.fonts.ready
-    document.querySelectorAll<HTMLButtonElement>('.offer .add').forEach(btn => btn.click())
-  })
+  await page.evaluate(()=>document.fonts.ready)
+  await addAllOffers(page)
   await page.locator('.bag').tap()
   await expect(page.locator('.bag-line:visible')).toHaveCount(16)
   for (const width of [320, 360, 390, 430, 550, 768, 1440]) {

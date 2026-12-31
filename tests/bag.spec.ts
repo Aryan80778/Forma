@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { audit, phone, serveBuild } from './app'
+import { addAllOffers, audit, phone, serveBuild } from './app'
 serveBuild()
 test.use({ viewport: phone, hasTouch:true, isMobile:true })
 
@@ -68,7 +68,7 @@ test('Accessible bag with keyboard controls', async ({page}) => {
 test('Bag works without storage and with a full catalog',async({page})=>{
   await page.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw Error('unavailable')}}))
   await page.goto('/')
-  await page.locator('.offer .add').evaluateAll(buttons=>buttons.forEach(b=>b.click()))
+  await addAllOffers(page)
   await page.locator('.bag').click()
   await expect(page.locator('.bag-line')).toHaveCount(16)
   await page.locator('.line-remove').last().tap()
