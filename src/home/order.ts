@@ -1,5 +1,5 @@
 import {fromTemplate,product,text} from './bag.ts'
-import {networks,type Network} from './payment.ts'
+import {WALLET,methodLabel,networks,type Method} from './payment.ts'
 import {art,productLine,money,node,total,type Line} from './purchase.ts'
 import {deliveryDetails} from './orderAccess.ts'
 import {slide} from './motion.ts'
@@ -25,7 +25,7 @@ const action:Record<Delivery,string>={
   'Team invite':'View invitation',
 }
 type Status=keyof typeof states
-type Order={ref:string; network:Network; lines:Line[]; created:number; updated:number; status:Status}
+type Order={ref:string; network:Method; lines:Line[]; created:number; updated:number; status:Status}
 type Panel=number|'help'
 type Route={ref:string; panel?:Panel}
 const readyInstructions: Record<Delivery,string> = {
@@ -53,7 +53,7 @@ function ready(order:Order,i:number) {
 // Only references and public offer data are persisted. No access details or payment data.
 function readOrder(saved:any,cards:HTMLElement[]):Order|undefined {
   if (!saved || !/^FM-[A-Z0-9]{8}$/.test(saved.ref) || !Object.hasOwn(states,saved.status)
-    || !Object.hasOwn(networks,saved.network) || !Number.isSafeInteger(saved.created)
+    || (saved.network!==WALLET && !Object.hasOwn(networks,saved.network)) || !Number.isSafeInteger(saved.created)
     || !Number.isSafeInteger(saved.updated) || saved.created<0 || saved.created>saved.updated
     || !Number.isFinite(new Date(saved.updated).valueOf()) || !Array.isArray(saved.items)
     || !saved.items.length || saved.items.length>cards.length) return
@@ -189,7 +189,7 @@ export function setupOrders(cards:HTMLElement[]) {
     push({...history.state,orders:route},location.href)
     sync()
   }
-  function confirm(lines:Line[],network:Network,ref:string) {
+  function confirm(lines:Line[],network:Method,ref:string) {
     const created=Date.now()
     if(!records.has(ref)) remember({ref,network,lines:lines.map(l=>({...l})),status:initial(lines),created,updated:created})
     const {purchase,...base}=history.state
@@ -428,7 +428,7 @@ function orderPage(order:Order,go:(r:Route)=>void,save:(order:Order)=>void,shop:
     }
   }
   get('.order-date').textContent=dateLabel(order.created)
-  get('.receipt-network').textContent='USDT · '+order.network
+  get('.receipt-network').textContent=methodLabel(order.network)
   get('.orders-link').onclick=back
   get('.shopping-link').onclick=shop
   get('.bag-back').setAttribute('aria-label','Back to my orders')

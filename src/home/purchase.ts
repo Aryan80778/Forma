@@ -4,11 +4,12 @@ import type { ProductDetail } from './selection.ts'
 import { roll, slide } from './motion.ts'
 import { arrived, push } from './route.ts'
 import './purchase.css'
-import {paymentView,type Network} from './payment.ts'
+import {paymentView,type Method} from './payment.ts'
+import type { WalletApi } from './wallet.ts'
 
 export type Line = { card: HTMLElement; item: ProductDetail; count: number }
 type Route = { origin:string; help?:boolean; payment?:boolean; ref?:string }
-type Finish = (lines:Line[], network:Network, ref:string, direct:boolean)=>void
+type Finish = (lines:Line[], method:Method, ref:string, direct:boolean)=>void
 type Draft = { origin:string; card?:HTMLElement; units:number }
 
 // Illustration and amount are the same as the catalog. Never build markup from buyer input.
@@ -54,7 +55,7 @@ const getRoute = (): Route | undefined => history.state?.purchase
 
 
 // Keep the originating view mounted. Checkout has no contact or delivery form.
-export function setupPurchase(bag: ReturnType<typeof selection>, finish:Finish) {
+export function setupPurchase(bag: ReturnType<typeof selection>, finish:Finish, wallet: WalletApi) {
   let view: ReturnType<typeof purchaseView> | undefined
   let draft: Draft | undefined
   function start(card?: HTMLElement) {
@@ -93,12 +94,12 @@ export function setupPurchase(bag: ReturnType<typeof selection>, finish:Finish) 
         history.back()
         return true
       }
-      view = purchaseView(items, draft, go, (lines,network,ref,direct)=>{
+      view = purchaseView(items, draft, go, (lines,method,ref,direct)=>{
         view?.close(false)
         view=undefined
         draft=undefined
-        finish(lines,network,ref,direct)
-      })
+        finish(lines,method,ref,direct)
+      }, wallet)
     }
     view.render(route)
     return true
@@ -106,7 +107,7 @@ export function setupPurchase(bag: ReturnType<typeof selection>, finish:Finish) 
   return {start,sync}
 }
 
-function purchaseView(lines: Line[], draft: Draft, go: (r:Route)=>void, finish:Finish) {
+function purchaseView(lines: Line[], draft: Draft, go: (r:Route)=>void, finish:Finish, wallet: WalletApi) {
   const direct=!!draft.card
   const dialog = fromTemplate<HTMLDialogElement>('purchase-template')
   const get = <T extends HTMLElement = HTMLElement>(selector:string) => dialog.querySelector<T>(selector)!
@@ -119,7 +120,7 @@ function purchaseView(lines: Line[], draft: Draft, go: (r:Route)=>void, finish:F
   const previousTitle = document.title
   const origin = document.activeElement as HTMLElement | null
   let payment:ReturnType<typeof paymentView>|undefined
-  let network:Network='TRC20'
+  let method:Method='TRC20'
   let helpPanel: HTMLDialogElement | undefined
   let leaving = false
 
@@ -231,9 +232,9 @@ function purchaseView(lines: Line[], draft: Draft, go: (r:Route)=>void, finish:F
     leaving = false
     if(route.payment && route.ref) {
       const ref=route.ref
-      payment??=paymentView(lines,network,value=>network=value,leave,()=>{
-        if(!leaving && getRoute()?.ref===ref && getRoute()?.payment) finish(lines,network,ref,direct)
-      },()=>go({...route,help:true}))
+      payment??=paymentView(lines,method,value=>method=value,ref,leave,()=>{
+        if(!leaving && getRoute()?.ref===ref && getRoute()?.payment) finish(lines,method,ref,direct)
+      },()=>go({...route,help:true}),wallet)
       payment.toggleHelp(!!route.help)
       return
     }

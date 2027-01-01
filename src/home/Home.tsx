@@ -302,8 +302,8 @@ function BagView() {
   )
 }
 
-function PurchaseNav({page='purchase'}:{page?:'purchase'|'order'|'payment'|'orders'}) {
-  const titles={purchase:'Checkout',order:'Order details',payment:'Payment',orders:'My orders'}
+function PurchaseNav({page='purchase'}:{page?:'purchase'|'order'|'payment'|'orders'|'wallet'}) {
+  const titles={purchase:'Checkout',order:'Order details',payment:'Payment',orders:'My orders',wallet:'Wallet'}
   return (
     <div className="purchase-nav">
       <div className="wrap">
@@ -366,6 +366,61 @@ function PurchaseView() {
   )
 }
 
+// One coin for both money screens. Each screen is cloned from its own template
+// only while it is open, so the gradient ids never appear twice.
+function TokenArt() {
+  return (
+    <svg className="token-art" viewBox="0 0 120 120" aria-hidden="true">
+      <defs>
+        <linearGradient id="coin-edge" x2=".5" y2="1">
+          <stop stopColor="#28c4a3"/><stop offset=".44" stopColor="#017659"/><stop offset=".68" stopColor="#26b99b"/><stop offset=".92" stopColor="#077359"/>
+        </linearGradient>
+        <linearGradient id="coin-face" x1=".2" x2=".7" y2="1">
+          <stop stopColor="#77edd0"/><stop offset=".38" stopColor="#20b698"/><stop offset="1" stopColor="#068166"/>
+        </linearGradient>
+      </defs>
+      <g transform="rotate(13 60 60) skewX(-5)">
+        <ellipse cx="60" cy="62" rx="43" ry="47" fill="url(#coin-edge)" />
+        <ellipse cx="66" cy="58" rx="43" ry="47" fill="url(#coin-face)" stroke="#e4fff9" strokeWidth="1.4"/>
+        <ellipse cx="66" cy="58" rx="38" ry="42" fill="none" stroke="#fff" opacity=".38"/>
+        <path d="M45 32h42v10H72v14H60V42H45Zm15 31h12v22H60Z" fill="white"/>
+        <ellipse cx="66" cy="59" rx="29" ry="5.7" stroke="white" strokeWidth="2.4" fill="none"/>
+        <path d="M60 52h12v8H60Z" fill="white" />
+      </g>
+    </svg>
+  )
+}
+
+function WalletView() {
+  return (
+    <template id="wallet-template">
+      <dialog className="purchase wallet-page" aria-labelledby="wallet-title">
+        <div className="purchase-shell">
+          <PurchaseNav page="wallet" />
+          <div className="wrap wallet-layout">
+            <section className="purchase-card wallet-balance letterhead" aria-labelledby="wallet-balance-label">
+              <div>
+                <p id="wallet-balance-label">Available balance</p>
+                <strong className="wallet-amount"><span data-wallet-amount>—</span> <small>USDT</small></strong>
+                <p className="wallet-note">Frontend demo · No real funds move</p>
+              </div>
+              <TokenArt />
+            </section>
+            <button type="button" className="bag-primary wallet-add">Add money</button>
+            <section className="wallet-activity" aria-labelledby="wallet-activity-title">
+              <h2 id="wallet-activity-title">Activity</h2>
+              <div className="wallet-entries purchase-card" />
+              <div className="wallet-empty">
+                <p />
+              </div>
+            </section>
+          </div>
+        </div>
+      </dialog>
+    </template>
+  )
+}
+
 function PaymentView() {
   return (
     <template id="payment-template">
@@ -376,24 +431,7 @@ function PaymentView() {
             <div className="payment-invoice purchase-card">
               <div className="letterhead payment-total">
                 <div><p>Total to pay</p><strong /></div>
-                <svg className="token-art" viewBox="0 0 120 120" aria-hidden="true">
-                  <defs>
-                    <linearGradient id="coin-edge" x2=".5" y2="1">
-                      <stop stopColor="#28c4a3"/><stop offset=".44" stopColor="#017659"/><stop offset=".68" stopColor="#26b99b"/><stop offset=".92" stopColor="#077359"/>
-                    </linearGradient>
-                    <linearGradient id="coin-face" x1=".2" x2=".7" y2="1">
-                      <stop stopColor="#77edd0"/><stop offset=".38" stopColor="#20b698"/><stop offset="1" stopColor="#068166"/>
-                    </linearGradient>
-                  </defs>
-                  <g transform="rotate(13 60 60) skewX(-5)">
-                    <ellipse cx="60" cy="62" rx="43" ry="47" fill="url(#coin-edge)" />
-                    <ellipse cx="66" cy="58" rx="43" ry="47" fill="url(#coin-face)" stroke="#e4fff9" strokeWidth="1.4"/>
-                    <ellipse cx="66" cy="58" rx="38" ry="42" fill="none" stroke="#fff" opacity=".38"/>
-                    <path d="M45 32h42v10H72v14H60V42H45Zm15 31h12v22H60Z" fill="white"/>
-                    <ellipse cx="66" cy="59" rx="29" ry="5.7" stroke="white" strokeWidth="2.4" fill="none"/>
-                    <path d="M60 52h12v8H60Z" fill="white" />
-                  </g>
-                </svg>
+                <TokenArt />
               </div>
               <details className="pay-breakdown">
                 <summary><Icon name="receipt" />Order summary <span /><Icon name="expand" /></summary>
@@ -402,15 +440,20 @@ function PaymentView() {
             </div>
             <section className="pay-options">
               <fieldset>
-                <legend>Payment network</legend>
+                <legend>Payment method</legend>
                 <div className="purchase-card network-list">
+                  <label className="wallet-method">
+                    <input type="radio" name="method" value="WALLET" />
+                    <Icon name="wallet" />
+                    <span>Wallet balance<small data-wallet-note /></span>
+                  </label>
                   <label>
-                    <input type="radio" name="chain" value="TRC20" defaultChecked />
+                    <input type="radio" name="method" value="TRC20" defaultChecked />
                     <Tron />
                     <span>TRON<small>TRC20</small></span>
                   </label>
                   <label>
-                    <input type="radio" name="chain" value="BEP20" />
+                    <input type="radio" name="method" value="BEP20" />
                     <Bnb />
                     <span>BNB Smart Chain<small>BEP20</small></span>
                   </label>
@@ -542,6 +585,7 @@ function Storefront() {
       <PaymentView />
       <HistoryView />
       <OrderView />
+      <WalletView />
       <ProductSheet />
     </>
   )

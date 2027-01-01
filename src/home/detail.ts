@@ -1,6 +1,7 @@
 import { setupOrders } from './order.ts'
 import { selection, setupBag } from './bag.ts'
 import { setupPurchase } from './purchase.ts'
+import { setupWallet } from './wallet.ts'
 import { searchRank, suggest } from './discovery.ts'
 import { ART_MS, EASE, EASE_MOVE, bump, cascade, fade, pop } from './motion.ts'
 import { push, travelledBack } from './route.ts'
@@ -266,7 +267,9 @@ function openRoute(hash: string) {
 }
 
 function syncRoute(event?:Event) {
-  if (orders.sync() || purchase.sync()) return
+  // The wallet is checked first: it can be opened on top of an orders entry,
+  // and its own entry has to win while it is open.
+  if (wallet.sync() || orders.sync() || purchase.sync()) return
   const button = triggers.get(location.hash.replace('#bag/product/', '#product/'))
   if (button) {
     basket.sync(location.hash)
@@ -663,7 +666,12 @@ function snapshot(layer = history.state?.list?.layer || 'catalog'): View {
   return {topic, query:search.value, scroll:scrollY, sort:sortIndex, layer}
 }
 function remember() {
-  if (!location.hash) history.replaceState({list:snapshot()}, '', location.href)
+  if (!location.hash) {
+    // A wallet screen sitting over the list keeps its own entry, so a reload
+    // returns to the same place instead of dropping it.
+    const { wallet } = history.state ?? {}
+    history.replaceState(wallet ? { list: snapshot(), wallet } : { list: snapshot() }, '', location.href)
+  }
 }
 function pushView(layer:string) {
   remember()
@@ -716,10 +724,11 @@ function focusAfterRemoval(card: HTMLElement) {
 }
 
 const orders = setupOrders(cards)
-const purchase = setupPurchase(bagState, (lines,network,ref,direct)=>{
+const wallet = setupWallet()
+const purchase = setupPurchase(bagState, (lines,method,ref,direct)=>{
   if(!direct) basket.complete(lines.map(l=>l.card))
-  orders.confirm(lines,network,ref)
-})
+  orders.confirm(lines,method,ref)
+}, wallet)
 const basket = setupBag(bagState, refresh,
   card => openRoute('#bag/product/' + card.dataset.offer), () => purchase.start())
 let lastAdded: HTMLElement | undefined
@@ -788,6 +797,10 @@ function visit(view: string) {
   if (view === 'orders') {
     remember()
     return orders.open()
+  }
+  if (view === 'wallet') {
+    remember()
+    return wallet.open()
   }
   if (view === 'bag') return bagButton.click()
   if (view === 'search') {

@@ -17,6 +17,8 @@ export function UtilityBar({ page }: { page: PageName }) {
         <p>Forma never asks for your own password or an OTP</p>
         <nav aria-label="Pages">
           <ShowLink view="orders">My orders</ShowLink>
+          {/* One inline box: the bar lays links out as flex items, which drop loose spaces. */}
+          <ShowLink view="wallet"><span>Wallet <span data-wallet-amount>—</span> USDT</span></ShowLink>
           <a href="/help/" aria-current={page === 'help' ? 'page' : undefined}>Help</a>
         </nav>
       </div>
@@ -48,7 +50,8 @@ export function TabBar({ page }: { page: PageName }) {
   const tabs: [label: string, icon: IconName, view: string, name?: string][] = [
     ['Shop', 'store', 'all', 'home'],
     ['Orders', 'receipt', 'orders'],
-  ]
+    ['Wallet', 'wallet', 'wallet'],
+  ] 
   return (
     <nav className="tabs" aria-label="Main">
       {tabs.map(([label, icon, view, name]) => (

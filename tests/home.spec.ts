@@ -368,7 +368,7 @@ test('The phone tabs and search stay in reach and return to the browsing positio
   for (const width of [320, 360, 390, 430]) {
     await page.setViewportSize({ width, height: 844 })
     const tabs = page.locator('.tabs a')
-    await expect(tabs).toHaveCount(3)
+    await expect(tabs).toHaveCount(4)
     for (const tab of await tabs.all()) {
       const box = (await tab.boundingBox())!
       expect(box.width).toBeGreaterThanOrEqual(48)

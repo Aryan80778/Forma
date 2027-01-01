@@ -32,6 +32,13 @@
   padding:.96rem .91rem; cursor:pointer; font-size:1.02rem; font-weight:675; letter-spacing:-.018em;
 }
 .network-list label:has(:checked) { background:#f7f3ff; box-shadow:inset 0 0 0 1.5px #8856d9 }
+.network-list .wallet-method svg {
+  color:var(--accent); background:var(--tint); border-radius:.8rem; padding:.44rem;
+  box-shadow:inset 0 0 0 1px var(--tint-edge);
+}
+.network-list label:has(:disabled) { cursor:default }
+.network-list label:has(:disabled) svg { opacity:.55 }
+.network-list label:has(:disabled) small { color:#8c4a66 }
 .network-list label:has(:focus-visible) { outline:3px solid var(--accent); outline-offset:2px }
 .network-list input[type=radio] {
   appearance:none; border:1.5px solid #898296; border-radius:50%; flex:none; margin-left:auto;
