@@ -63,13 +63,24 @@
   .has-terms #product-title { margin-top:.25rem }
   .has-terms .sheet-body { padding-block:.48rem .12rem }
 }
-.offer[data-unavailable] .cost { flex-wrap:wrap; row-gap:.38rem; margin-right:0 }
-.offer[data-unavailable] .add {
-  margin:0; height:auto; width:auto; font-size:.83rem; color:#73501d; display:flex;
-  padding:.24rem .45rem; background:#fff3dd; border-radius:.55rem; pointer-events:none
+.offer[data-unavailable] .cost {
+  flex-wrap:wrap;
+  gap:.38rem .48rem;
+  margin-right:0;
+  padding-block:.26rem .12rem;
 }
-.offer[data-unavailable] .add span { display:inline }
-.offer[data-unavailable] .add::before,.offer[data-unavailable] .add svg,.sheet-add:disabled svg { display:none }
+.stock-label {
+  font-size:.875rem;
+  font-weight:650;
+  letter-spacing:-.01em;
+  line-height:1.25;
+  color:#884415;
+  background:#fff1e3;
+  border-radius:.58rem;
+  padding:.29rem .55rem;
+  pointer-events:none;
+}
+.sheet-add:disabled svg { display:none }
 .sheet-total:has(.sheet-buy[hidden]) .sheet-add:disabled, .bag-next:disabled {
   background:#efedf4; color:#665c76; box-shadow:none; cursor:default; filter:none;
 }

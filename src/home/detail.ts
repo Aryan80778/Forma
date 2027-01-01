@@ -1,5 +1,7 @@
-import { selection, setupBag, reviewProduct } from './bag.ts'
-import { normalize, searchRank, suggest } from './discovery.ts'
+import { setupOrders } from './order.ts'
+import { selection, setupBag } from './bag.ts'
+import { setupPurchase } from './purchase.ts'
+import { searchRank, suggest } from './discovery.ts'
 import './discovery.css'
 import type { ProductDetail } from './selection.ts'
 
@@ -59,7 +61,9 @@ function populate(button: HTMLButtonElement) {
   }
   const condition = sheet.querySelector<HTMLElement>('.requirement')!
   const unavailable = !product.limit
-  condition.textContent = unavailable ? 'Currently unavailable. You can still save this offer for later.' : product.requirement ?? ''
+  condition.textContent = unavailable
+    ? (basket.active ? product.status + '. Remove this item from your bag to continue.' : '')
+    : product.requirement ?? ''
   condition.hidden = !condition.textContent
   sheet.classList.toggle('has-terms', !condition.hidden)
   sheet.querySelector<HTMLElement>('[data-value=timing]')!.parentElement!.hidden = unavailable
@@ -150,21 +154,12 @@ function openRoute(hash: string) {
   present(triggers.get(hash.replace('#bag/product/', '#product/'))!)
 }
 
-let direct: HTMLDialogElement | undefined
 function syncRoute(event?:Event) {
-  const review = history.state?.review === location.hash
-  if (direct && !review) {
-    direct.close()
-    direct.remove()
-    direct = undefined
-  }
+  if (orders.sync() || purchase.sync()) return
   const button = triggers.get(location.hash.replace('#bag/product/', '#product/'))
   if (button) {
     basket.sync(location.hash)
     present(button)
-    if (review && !direct && !button.closest<HTMLElement>('.offer')!.dataset.unavailable) {
-      direct = reviewProduct(button.closest('.offer')!, () => history.back())
-    }
   } else if (current) void leave()
   else {
     const wasInBag = basket.active
@@ -185,7 +180,7 @@ function dismiss() {
 }
 
 // Keep inactive offers out of the normal grid but available to stored IDs and shared links.
-const inactive = Array.from(document.querySelector<HTMLTemplateElement>('#inactive-offers')!.content.querySelectorAll<HTMLElement>('.offer'))
+const inactive = new Set(document.querySelector<HTMLTemplateElement>('#inactive-offers')!.content.querySelectorAll<HTMLElement>('.offer'))
 const grid = document.querySelector('.grid')!
 const cards = [...grid.querySelectorAll<HTMLElement>('.offer'), ...inactive]
 for (const card of cards) {
@@ -290,7 +285,7 @@ let sortIndex = 0
 
 // Use the original catalog sequence to break ties and restore All exactly.
 function arrange() {
-  const ordered = cards.filter(card => !card.hasAttribute('data-unavailable') || !card.hidden)
+  const ordered = cards.filter(card => !inactive.has(card) || !card.hidden)
   for (const card of inactive) if (card.hidden) card.remove()
   if (sortIndex === 1) ordered.sort((a,b) => amount(a) - amount(b))
   else if (sortIndex === 2) ordered.sort((a,b) => amount(b) - amount(a))
@@ -299,17 +294,20 @@ function arrange() {
   if (search.value.trim() && !sortIndex) {
     ordered.sort((a,b) => searchRank(a,search.value) - searchRank(b,search.value))
   }
+  // Keep the selected order within each group, with out-of-stock items last.
+  ordered.sort((a,b) => Number(!!a.dataset.unavailable) - Number(!!b.dataset.unavailable))
   if (ordered.some((item, i) => grid.children[i] !== item)) grid.append(...ordered)
 }
 
 function syncBagLabel() {
   const card = current!.closest<HTMLElement>('.offer')!
   const added = bag.has(card)
-  const unavailable = !!card.dataset.unavailable
+  const status = card.dataset.unavailable
+  const unavailable = !!status
   sheetAdd.disabled = unavailable && !basket.active
   sheet.querySelector<HTMLElement>('.price-label')!.hidden = added
   sheet.querySelector<HTMLElement>('.in-bag')!.hidden = !added
-  const label = basket.active ? 'Back to bag' : unavailable ? 'Unavailable' : added ? 'View bag' : 'Add to bag'
+  const label = basket.active ? 'Back to bag' : unavailable ? status : added ? 'View bag' : 'Add to bag'
   sheetAdd.querySelector('span')!.textContent = label
   sheetAdd.setAttribute('aria-label', label)
   sheetAdd.toggleAttribute('data-added', added)
@@ -355,9 +353,7 @@ function showEmpty(query:string) {
 }
 
 function matchesSearch(card:HTMLElement, query:string, savedView:boolean) {
-  const rank = searchRank(card,query)
-  if (card.dataset.unavailable && !savedView) return normalize(query).length >= 3 && rank < 3
-  return Number.isFinite(rank)
+  return (savedView || !inactive.has(card)) && Number.isFinite(searchRank(card,query))
 }
 
 function refresh() {
@@ -369,21 +365,17 @@ function refresh() {
     const topics = topicsOf(card)
     const match = list ? list.has(card) : topic === 'All' || topics.includes(topic)
     const name = nameOf(card)
-    const unavailable = !!card.dataset.unavailable
     card.hidden = !match || !matchesSearch(card,query,!!list)
     if (!card.hidden) count++
     const heart = card.querySelector('button.favorite')!
     heart.setAttribute('aria-pressed', String(saved.has(card)))
-    const add = card.querySelector<HTMLButtonElement>('button.add')!
+    const add = card.querySelector<HTMLButtonElement>('button.add')
+    if (!add) continue
     const added = bag.has(card)
     add.setAttribute('aria-pressed', String(added))
     add.setAttribute('aria-label', added ? 'View bag, ' + name + ' added' : 'Add ' + name + ' to bag')
     add.querySelector('span')!.textContent = added ? 'Added' : 'Add'
-    if (unavailable) {
-      add.disabled = true
-      add.setAttribute('aria-label',name + ' unavailable')
-      add.querySelector('span')!.textContent = 'Unavailable'
-    } else if (!added && card.querySelector<HTMLElement>('.product-open')!.dataset.requirement) {
+    if (!added && card.querySelector<HTMLElement>('.product-open')!.dataset.requirement) {
       add.setAttribute('aria-label', 'Add ' + name + ' to bag, review requirements first')
     }
   }
@@ -492,7 +484,13 @@ function focusAfterRemoval(card: HTMLElement) {
   target.focus({ preventScroll: true })
 }
 
-const basket = setupBag(bagState, refresh, card => openRoute('#bag/product/' + card.dataset.offer))
+const orders = setupOrders(cards)
+const purchase = setupPurchase(bagState, (lines,network,ref,direct)=>{
+  if(!direct) basket.complete(lines.map(l=>l.card))
+  orders.confirm(lines,network,ref)
+})
+const basket = setupBag(bagState, refresh,
+  card => openRoute('#bag/product/' + card.dataset.offer), () => purchase.start())
 let lastAdded: HTMLElement | undefined
 let addedAt = 0
 function add(card: HTMLElement) {
@@ -513,7 +511,7 @@ for (const card of cards) {
     if (card.hidden) focusAfterRemoval(card)
     announcement.textContent = nameOf(card) + (removed ? ' removed from saved' : ' saved')
   })
-  card.querySelector('.add')!.addEventListener('click', () => {
+  card.querySelector('.add')?.addEventListener('click', () => {
     if (!bag.has(card)) {
       const button = card.querySelector<HTMLButtonElement>('.product-open')!
       if (button.dataset.requirement) return button.click()
@@ -525,9 +523,7 @@ for (const card of cards) {
   })
 }
 sheet.querySelector('.sheet-buy')!.addEventListener('click', () => {
-  if (!current || direct || current.closest<HTMLElement>('.offer')!.dataset.unavailable) return
-  history.pushState({ forma: location.hash, review: location.hash }, '', location.href)
-  syncRoute()
+  if (current) purchase.start(current.closest<HTMLElement>('.offer')!)
 })
 sheetAdd.addEventListener('click', () => {
   const card = current!.closest<HTMLElement>('.offer')!
@@ -648,7 +644,7 @@ if (location.hash === '#bag' || location.hash.startsWith('#bag/')) {
     history.replaceState(null, '', location.pathname + location.search)
     remember()
     basket.navigate('#bag')
-  } else if (location.hash === '#bag/review' && !bag.size) {
+  } else if (location.hash === '#bag/review') {
     history.replaceState({forma:'#bag'}, '', '#bag')
   }
 }

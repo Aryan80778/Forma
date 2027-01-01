@@ -1,0 +1,110 @@
+import {test,expect,type Page} from '@playwright/test'
+import {audit,phone,serveBuild} from './app'
+serveBuild()
+test.use({viewport:phone,isMobile:true,hasTouch:true})
+test.setTimeout(120000)
+
+async function payment(page:Page) {
+  await page.goto('/')
+  await page.locator('[data-offer=figma-pro] .add').tap()
+  await page.locator('[data-offer=chatgpt-plus] .product-open').tap()
+  await page.locator('.sheet-buy').tap()
+  await expect(page.locator('#purchase-title')).toHaveText('Checkout')
+  await expect(page.locator('.purchase')).not.toContainText(/preview/i)
+  await page.getByRole('button',{name:'Continue to payment'}).tap()
+  await expect(page.locator('.pay-confirm')).toHaveText('Pay 19.90 USDT')
+}
+test('Network, help, Back and repeated Pay keep one receipt. Buy now preserves the bag',async({page})=>{
+  const errors:string[]=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  await payment(page)
+  await page.locator('.network-list label').last().tap()
+  await page.locator('.payment-page .bag-help').tap()
+  await expect(page.getByText('Payment help')).toBeVisible()
+  await page.goBack()
+  await page.locator('.payment-page .bag-back').tap()
+  await expect(page.locator('.payment-page')).toHaveCount(0)
+  await page.locator('.purchase-next').tap()
+  await expect(page.locator('[value=BEP20]')).toBeChecked()
+  await page.locator('.pay-breakdown summary').tap()
+  await expect(page.locator('.pay-line')).toContainText('ChatGPT Plus')
+  await audit(page)
+  await page.locator('.pay-confirm').evaluate((b:HTMLButtonElement)=>{b.click();b.click()})
+  await expect(page.locator('.receipt-network')).toHaveText('USDT · BEP20')
+  const ref=await page.locator('.order-ref span').innerText()
+  await page.goBack()
+  await expect(page.locator('.past-order')).toHaveCount(1)
+  await expect(page.locator('.pay-confirm')).toHaveCount(0)
+  await page.locator('.orders-page .shopping-link').tap()
+  await page.locator('.bag').tap()
+  await expect(page.locator('.bag-items')).toContainText('Figma Pro')
+  await page.locator('.bag-next').tap()
+  await page.locator('.purchase-next').tap()
+  await expect(page.locator('.pay-confirm')).toHaveText('Pay 14.90 USDT')
+  await page.locator('.pay-confirm').tap()
+  await page.locator('.orders-link').tap()
+  await expect(page.locator('.past-order')).toHaveCount(2)
+  await expect(page.locator('.past-order').first()).toContainText('Preparing')
+  await page.reload()
+  await expect(page.locator('.past-order').last()).toContainText(ref)
+  await audit(page)
+  await page.locator('.past-order').last().tap()
+  await expect(page.locator('.order-ref span')).toHaveText(ref)
+  await page.goBack()
+  await page.goBack()
+  await expect(page.locator('.bag-empty')).toBeVisible()
+  expect(errors).toEqual([])
+})
+test('Back cancels a confirmation in progress and reload drops the unconfirmed draft',async({page})=>{
+  await payment(page)
+  await page.locator('.pay-confirm').evaluate((button:HTMLButtonElement)=>{button.click();history.back()})
+  await expect(page.locator('.payment-page')).toHaveCount(0)
+  await page.goForward()
+  await expect(page.locator('.pay-confirm')).toHaveText('Pay 19.90 USDT')
+  await page.reload()
+  await expect(page.locator('.purchase')).toHaveCount(0)
+  await expect(page.locator('.sheet-buy')).toBeVisible()
+  expect(await page.evaluate(()=>localStorage.getItem('forma.v17.orders'))).toBeNull()
+})
+test('My orders shows delayed delivery without reopening order details',async({page})=>{
+  await page.goto('/')
+  await page.locator('.bag').tap()
+  await page.locator('.resume-order').tap()
+  await expect(page.locator('.empty-orders')).toContainText('No orders yet')
+  await page.locator('.orders-page .shopping-link').tap()
+  await page.locator('[data-offer=figma-pro] .add').tap()
+  await page.locator('.bag').tap()
+  await page.locator('.bag-next').tap()
+  await page.locator('.purchase-next').tap()
+  await page.locator('.pay-confirm').tap()
+  await expect(page.locator('.order-page')).toBeVisible()
+  await page.clock.install()
+  await page.locator('.orders-link').tap()
+  await expect(page.locator('.history-foot')).toContainText('Preparing')
+  await page.clock.fastForward(46000)
+  await expect(page.locator('.history-foot')).toContainText('Ready')
+  await page.locator('.past-order').tap()
+  await expect(page.locator('.view-delivery')).toHaveText('View invitation')
+})
+test('Payment and My orders fit compact, large and desktop sizes including 200% text',async({page})=>{
+  await payment(page)
+  await page.locator('.pay-breakdown summary').tap()
+  for(const dialog of ['.payment-page','.orders-page']){
+    if(dialog==='.orders-page'){
+      await page.locator('.pay-confirm').tap()
+      await page.locator('.orders-link').tap()
+    }
+    for(const [width,height] of [[320,568],[360,720],[390,844],[430,932],[640,360],[768,1024],[1440,900]]){
+      await page.setViewportSize({width,height})
+      for(const scale of [200,100]){
+        const bad=await page.locator(dialog).evaluate((el,scale)=>{
+          document.documentElement.style.fontSize=scale+'%'
+          return [el,...el.querySelectorAll<HTMLElement>('button,label,.payment-total,.pay-line,summary,.history-body')]
+            .filter(t=>t.offsetWidth && (t.scrollWidth>t.clientWidth+2 || t.matches('button,label') && (t.offsetHeight<48 || t.offsetWidth<48)))
+            .map(t=>t.className)
+        },scale)
+        expect.soft(bad,dialog+' '+width+'px '+scale+'%').toEqual([])
+      }
+    }
+  }
+})

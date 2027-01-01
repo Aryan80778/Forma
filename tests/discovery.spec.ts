@@ -54,7 +54,7 @@ test('Sort and Saved restore the current list, order and scroll position on Back
   await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(position)
 })
 
-test('A restricted offer opens its terms before add. Unavailable links remain readable.', async({page})=>{
+test('A restricted offer opens its terms before add. Out-of-stock links remain readable.', async({page})=>{
   await page.goto('/')
   await page.locator('[data-offer=youtube-premium] .add').tap()
   await expect(page.locator('.requirement')).toContainText('US accounts')
@@ -65,10 +65,10 @@ test('A restricted offer opens its terms before add. Unavailable links remain re
   await expect(page.locator('#product-title')).toHaveText('Replit Core')
   await expect(page.locator('.sheet-add')).toBeDisabled()
   await expect(page.locator('.sheet-buy')).toBeHidden()
-  await expect(page.locator('.requirement')).toContainText('unavailable')
+  await expect(page.locator('.sheet-add')).toHaveText('Out of stock')
 })
 
-test('Saved unavailable products can be removed safely from the bag with their price excluded',async({page})=>{
+test('Saved out-of-stock products can be removed safely from the bag with their price excluded',async({page})=>{
   await page.addInitScript(()=>{
     localStorage.setItem('forma.v17.saved',JSON.stringify(['replit-core']))
     localStorage.setItem('forma.v17.bag',JSON.stringify(['chatgpt-plus','replit-core']))
@@ -78,6 +78,7 @@ test('Saved unavailable products can be removed safely from the bag with their p
   await expect(page.locator('.offer:visible h2')).toHaveText(['Replit Core'])
   await page.locator('.offer:visible .favorite').tap()
   await page.locator('.bag').tap()
+  await expect(page.locator('[data-item=replit-core] .line-access')).toHaveText('Out of stock')
   await expect(page.locator('.bag-next')).toBeDisabled()
   await expect(page.locator('.subtotal strong')).toHaveText('19.90 USDT')
   await page.locator('[data-item=replit-core] .line-remove').tap()
@@ -113,17 +114,54 @@ test('A long offer name and three-digit amount fit the card at phone and desktop
   }
 })
 
-test('Unavailable search preserves the item detail but never offers Buy now', async({page})=>{
+test('Out-of-stock search preserves the item detail but never offers Buy now', async({page})=>{
   await page.goto('/')
   await page.locator('.find').tap()
   const input = page.getByRole('searchbox')
   await input.fill('गाना')
   await expect(page.locator('.offer:visible')).toHaveCount(0)
   await input.fill('Replit')
-  await expect(page.locator('.offer:visible .add')).toBeDisabled()
+  await expect(page.locator('.offer:visible .stock-label')).toHaveText('Out of stock')
+  await expect(page.locator('.offer:visible .add')).toHaveCount(0)
   await page.locator('.offer:visible .product-open').tap()
   await expect(page.locator('.sheet-buy')).toBeHidden()
   await page.goBack()
   await expect(input).toHaveValue('Replit')
   await expect(page.locator('.offer:visible h2')).toHaveText('Replit Core')
+})
+
+test('Replit is last in All and Code for every sort and still supports Saved and details',async({page})=>{
+  await page.goto('/')
+  const card = page.locator('[data-offer="replit-core"]')
+  const shown = page.locator('.offer:visible')
+  for (const [topic, count] of [['All',17],['Code',7]] as const) {
+    await page.locator('[data-topic="'+topic+'"]').tap()
+    await expect(shown).toHaveCount(count)
+    await expect(shown.last()).toHaveAttribute('data-offer','replit-core')
+    for (const order of ['Price low to high','Price high to low','Name A to Z','Recommended']) {
+      await page.locator('.sort').tap()
+      await page.locator('#sort-options').getByText(order).tap()
+      await expect(page.locator('#sort-options')).toBeHidden()
+      await expect(shown.last()).toHaveAttribute('data-offer','replit-core')
+    }
+  }
+  await expect(card.locator('.stock-label')).toHaveText('Out of stock')
+  await expect(card.locator('.price')).toHaveText('18.90 USDT')
+  await expect(card.locator('.validity')).toHaveText('30 days')
+  await expect(card.locator('.add')).toHaveCount(0)
+  await card.locator('.favorite').tap()
+  await page.locator('.saved').tap()
+  await expect(shown).toHaveCount(1)
+  await expect(card.locator('.favorite')).toHaveAttribute('aria-pressed','true')
+  // The product button covers the full card, including the artwork.
+  const art = (await card.locator('.picture').boundingBox())!
+  await page.touchscreen.tap(art.x + art.width/2, art.y + art.height/2)
+  await expect(page.locator('#product-title')).toHaveText('Replit Core')
+  await expect(page.locator('.sheet-add')).toHaveText('Out of stock')
+  await expect(page.locator('.sheet-add')).toBeDisabled()
+  await expect(page.locator('.sheet-buy')).toBeHidden()
+  await page.goBack()
+  await expect(page.locator('.bag b')).toBeHidden()
+  await page.locator('[data-topic=Work]').tap()
+  await expect(card).toBeHidden()
 })

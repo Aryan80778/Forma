@@ -1,36 +1,24 @@
-# Forma by Satyam
+# Forma by Satyam · V17
 
-The V17 shopping experience keeps the existing 16-offer storefront and adds a dedicated responsive bag. Each offer has its own ID, price in hundredths of USDT, validity and delivery method.
+This branch contains the violet storefront with 17 independent offers. It runs as a static frontend with fictional products, simulated USDT payments and on-site delivery. No wallet, email, account or payment service is connected.
 
-- Tap + to add. Offers with a requirement open their details first. An added check opens the bag. Removal is explicit, with Undo available until leaving the bag.
-- Try “chat gpt”, “copliot”, or “spotify” in Code. Search supports aliases, suggested corrections and expanding to the whole catalog. Phone sorting uses a bottom sheet.
-- Use Back to return to the same results, sort order and scroll position. Product details open from both the catalog and bag.
-- Review bag opens a read-only summary. Buy now reviews one offer without modifying the bag. There is no checkout, payment, account or delivery service. Offers and amounts are fictional.
-- The bag stores IDs and quantities locally. Saved stores IDs only.
+## Run locally
 
-## Development
+Use Node.js 22.12+ or 24. Run `npm ci` followed by `npm run dev`. Both `/` and `/home/` open the catalog.
 
-Use Node 22.12+ or 24. Run `npm ci`, then `npm run dev`. Both `/` and `/home/` serve the same storefront. The bag is at `/#bag`.
+## Shopping flow
 
-## Verification
+- Browse by category, search, sort or save products. Replit Core appears last in All and Code. Its details are available while checkout is disabled.
+- Open `/#product/chatgpt-plus` and select Buy now to leave the bag unchanged. Alternatively add ChatGPT Plus and Figma Pro to the bag and open `/#bag` to try a two-item checkout for 34.80 USDT.
+- Choose Checkout → Continue to payment. Select TRC20 or BEP20 and confirm the simulated payment. Order details shows the activation link and the pending team invite. Check status advances the simulated delivery.
+- Open Bag → My orders to revisit orders. History is local to the browser. A refresh clears an unfinished checkout. Delivery details use fictional values and remain masked until revealed.
 
-Run `npm run build` and `npm test`. The Playwright suite serves the static output directly from disk. Use `npx playwright install chromium` if needed or set `CHROMIUM_PATH` to your installed browser. The production files live in `dist/`.
+## Code
 
-## Project map
+- `src/catalog.ts` defines base offers. `src/home/selection.ts` and `offers.ts` configure product order, categories, delivery, stock and quantity limits. Prices use hundredths of a USDT.
+- `src/home/Home.tsx` renders the storefront. The adjacent detail, discovery, bag, purchase, payment and order modules handle their respective screens. Artwork is in `public/home/`.
+- `src/home/orderAccess.ts` handles activation links, redeem links, redeem codes, team invites and issued sign-in details. Replace the simulated flow with server-authorized responses before production. Keep real credentials and tokens out of the static bundle and browser storage.
 
-- `src/catalog.ts` and `src/home/selection.ts` define the offers and categories.
-- `src/home/Home.tsx` contains the storefront and bag markup.
-- `src/home/detail.ts` manages selection, navigation and product details.
-- `src/home/bag.ts` and `src/home/bag.css` handle the bag, pricing, delivery information, help and review.
-- `public/home/enamel/` contains the WebP and SVG pairs. The shopping bag artwork lives at `public/home/signature/bag.svg`.
+## Test and build
 
-
-## Connecting the storefront later
-
-The storefront uses fictional offers. See `src/home/offers.ts` for the public `StoreOffer` type and mock settings. Replace the fixture mapping in `src/home/selection.ts` with your public offers when integrating. The current build renders the catalog statically.
-
-- Each offer has its own stable ID. Price is in hundredths of USDT. Quantity is independent of duration.
-- Use exactly one delivery label per offer. The five labels are Activation link, Redeem link, Team invite, Redeem code and Email & password. The last label describes access provided to a buyer. Never put passwords, redeemable tokens or actual delivery links in public catalog data or browser storage.
-- The quantity limit defaults to one. Set `maxQuantity` to enable multiple units and optional `stock` to cap them. Unavailable offers stay out of default browsing. Their names remain searchable, and saved entries, bag items and direct links still work. Try /#product/replit-core. Unavailable items block review and do not contribute to the bag total.
-- Set optional `requirement` text for important offer-specific conditions. The US region and separate-account examples are fictional. Showing the notice does not validate eligibility.
-- `reviewProduct` and the bag review in `src/home/bag.ts` are local only. A future checkout should send only offer IDs and requested quantities, with price, stock and eligibility rechecked by the existing backend.
+Run `npm run build` to generate `dist/`. Run `npx playwright install chromium` once or set `CHROMIUM_PATH` to an installed Chromium executable. Run `npm test` to test the built files offline. Use `npm run preview` to inspect the production build locally.

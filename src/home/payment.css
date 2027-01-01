@@ -1,0 +1,134 @@
+/* The amount and network remain in view while reviewing a payment. */
+.pay-layout { flex:1; display:flex; flex-direction:column; gap:1.6rem; padding-top:1.35rem }
+.payment-invoice { overflow:hidden }
+.payment-total { min-height:8.6rem; padding-block:1.75rem }
+.payment-total p { margin:0 0 .24rem; font-weight:590; font-size:.96rem }
+.payment-total strong { display:block; line-height:1.1; color:#2a184b }
+.payment-total b { font-size:2.35rem; letter-spacing:-.05em }
+.payment-total small { font-size:1.02rem; color:#584175 }
+.payment-total .purchase-money { white-space:normal }
+.token-art {
+  position:absolute; right:.9rem; width:6.6rem; height:auto;
+  filter:drop-shadow(0 8px 7px #43278624)
+}
+.pay-breakdown { padding-inline:var(--pad) }
+.pay-breakdown summary,.pay-line,.history-top,.history-foot,.order-links {
+  display:flex; align-items:center; justify-content:space-between; gap:.4rem .65rem; flex-wrap:wrap
+}
+.pay-breakdown summary { min-height:3.84rem; font-weight:635; letter-spacing:-.018em; list-style:none; line-height:1.3 }
+.pay-breakdown summary::-webkit-details-marker { display:none }
+.pay-breakdown summary span { font-size:.9rem; color:var(--secondary); font-weight:500; margin-left:auto }
+.pay-breakdown summary svg { color:var(--accent); width:1.16rem; height:1.16rem }
+.pay-breakdown summary svg:last-child { color:var(--secondary) }
+.pay-breakdown[open] summary svg:last-child { transform:rotate(180deg) }
+.pay-lines { padding:.4rem 0 .8rem; border-top:1px solid var(--line) }
+.pay-line { color:#433952; padding:.52rem 0; font-size:.94rem; font-weight:550 }
+.pay-line .purchase-money b { font-size:1rem }
+.pay-options fieldset { border:none; padding:0; margin:0; min-inline-size:0 }
+.pay-options legend { padding:0 .18rem .9rem; font-size:1.22rem; letter-spacing:-.035em; font-weight:705 }
+.network-list { padding:.38rem; display:grid; gap:.22rem }
+.network-list label {
+  position:relative; border-radius:1.1rem; display:flex; align-items:center; gap:.85rem;
+  padding:.96rem .91rem; cursor:pointer; font-size:1.02rem; font-weight:675; letter-spacing:-.018em;
+}
+.network-list label:has(:checked) { background:#f7f3ff; box-shadow:inset 0 0 0 1.5px #8856d9 }
+.network-list label:has(:focus-visible) { outline:3px solid var(--accent); outline-offset:2px }
+.network-list input[type=radio] {
+  appearance:none; border:1.5px solid #898296; border-radius:50%; flex:none; margin-left:auto;
+  height:1.34rem; width:1.34rem; order:2; cursor:pointer;
+}
+.network-list input[type=radio]:checked { background:white; border:.39rem solid #6935c4 }
+.network-list svg { width:2.32rem; height:2.32rem; flex:none }
+.network-list small { display:block; color:var(--secondary); font-size:.875rem; font-weight:530; margin-top:.12rem; letter-spacing:0 }
+.network-hint { margin:.94rem .32rem 0; color:var(--secondary); font-size:.93rem; line-height:1.45; text-wrap:pretty }
+.flow-note { color:#635c72; font-size:.895rem; line-height:1.45; text-align:center; margin-top:.7rem }
+.pay-confirm[aria-busy=true]::before {
+  content:''; width:1rem; height:1rem; border:2px solid #ffffff80; border-top-color:#fff; border-radius:50%
+}
+html.viewing-history { overflow:hidden; overscroll-behavior:none }
+.history-layout { display:grid; grid-template-columns:minmax(0,1fr); padding-block:1.3rem calc(2rem + env(safe-area-inset-bottom)); gap:1rem }
+.history-list { display:grid; grid-template-columns:minmax(0,1fr); gap:1.12rem }
+.history-intro,.history-top,.history-names>span,.empty-orders p {
+  font-size:.91rem; color:var(--secondary); font-weight:480; letter-spacing:-.012em; line-height:1.42
+}
+.history-intro { margin-left:.2rem }
+.past-order {
+  display:grid; text-align:left; grid-template-columns:minmax(0,1fr); gap:1rem; padding:var(--pad);
+  width:100%; font-size:1rem; font-weight:630;
+}
+.history-top { font-size:.87rem }
+.history-top span:first-child { font-weight:660; color:var(--accent); letter-spacing:.01em }
+.history-body { display:flex; align-items:center; gap:.84rem }
+.history-body::after {
+  content:''; margin-left:auto; margin-right:.28rem; flex:none; width:.5rem; height:.5rem;
+  color:var(--secondary); border:solid currentColor; border-width:1.8px 1.8px 0 0; transform:rotate(45deg)
+}
+.history-names { min-width:0; display:grid; gap:.25rem }
+.history-names strong { font-size:1.09rem; letter-spacing:-.028em }
+.history-names>span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:.88rem }
+.history-foot { border-top:1px solid var(--line); padding-top:.86rem }
+.history-foot .purchase-money { white-space:normal }
+.empty-orders { padding:2.6rem 1.3rem; text-align:center }
+.empty-orders img { width:8rem; margin:0 auto 1.5rem }
+.empty-orders p { max-width:28ch; margin:.7rem auto 0; font-size:1rem }
+.order-links { gap:.25rem .55rem; margin:.42rem .28rem 0 }
+.order-links button { font-size:.93rem }
+.order-links svg { width:1.14rem; height:1.14rem }
+.order-links .shopping-link { color:var(--secondary) }
+.confirmed {
+  display:inline-flex; gap:.36rem; align-items:center; margin-bottom:.6rem; color:#12654f;
+  font-size:.89rem; font-weight:670; letter-spacing:-.01em;
+}
+.confirmed svg { width:1.16rem; height:1.16rem; border-radius:50%; color:white; background:#108060; padding:.17rem; stroke-width:3 }
+.order-page .order-hero { padding-block:1.08rem }
+.order-panel .link-result { font-size:.88rem; margin-top:.2rem }
+.order-panel .access-value { overflow-wrap:anywhere }
+@container frame (width < 24rem) {
+  .pay-layout { gap:1.25rem; padding-top:1rem }
+  .pay-breakdown summary { gap:.39rem; font-size:.95rem }
+  .network-list label { gap:.75rem; padding:.82rem .77rem }
+  .token-art { width:5.6rem; right:.62rem }
+  .payment-total b { font-size:2rem }
+  .payment-total { min-height:7.5rem }
+  .order-links { justify-content:space-between }
+}
+@container frame (width < 22rem) {
+  .pay-breakdown summary svg:first-child { display:none }
+  .network-list svg { width:1.7rem; height:1.7rem }
+  .payment-total .token-art { display:none }
+  .payment-total>div { max-width:none }
+  .history-names>span { white-space:normal }
+}
+@container frame (width < 19rem) {
+  .network-list label { flex-wrap:wrap }
+  .history-body::after { display:none }
+  .pay-breakdown summary { padding-block:.8rem }
+  .network-list svg { display:none }
+  .network-list label span { width:100% }
+  .order-links { justify-content:center }
+  .pay-line .purchase-money { white-space:normal }
+}
+@container frame (width >= 38rem) {
+  .pay-layout { padding-block:2rem; flex:0 0 auto }
+  .history-layout { max-width:38rem }
+}
+@container frame (width >= 60rem) {
+  .pay-layout {
+    display:grid; grid-template-columns:minmax(0,1fr) minmax(0,25rem);
+    gap:1.7rem 2rem; align-items:start; padding-top:2.4rem;
+  }
+  .payment-page { --max:58rem }
+  .payment-invoice { grid-area:1/1/3/2 }
+  .pay-options { grid-area:1/2 }
+  .pay-layout .pay-action { grid-area:2/2; position:static }
+}
+@keyframes payment-spin { to { transform:rotate(360deg) } }
+@media (prefers-reduced-motion:no-preference) {
+  .pay-layout,.history-layout,.pay-breakdown[open] .pay-lines { animation:arrive .19s ease-out }
+  .network-list label { transition:background .15s,box-shadow .15s }
+  .pay-confirm[aria-busy=true]::before { animation:payment-spin .72s linear infinite }
+}
+@media (hover:hover) and (pointer:fine) {
+  .past-order:hover { box-shadow:0 0 0 1.5px #bea1ee }
+  .network-list label:hover { background:#f8f5ff }
+}

@@ -183,7 +183,6 @@
 .line-access,.line-terms { font-size:.875rem; color:var(--secondary); font-weight:480; line-height:1.34; letter-spacing:-.015em }
 .line-name { margin-bottom:.1rem; font-size:1.12rem }
 .line-remove { margin-top:-.55rem }
-.quick-review::backdrop { backdrop-filter:blur(3px) }
 .line-bottom {
   grid-column:1/-1; display:flex; align-items:center; flex-wrap:wrap;
   gap:.3rem .6rem; justify-content:space-between; margin-right:.54rem;
@@ -206,12 +205,6 @@
 .quantity svg { width:18px; height:18px; stroke-width:2.3 }
 .quantity button:not([aria-disabled=true]):active { background:#602db511 }
 .bag-summary .bag-primary,.bag-panel .bag-primary { border-radius:1.12rem }
-.review-quantity {
-  display:flex; gap:.42rem; flex-wrap:wrap; justify-content:space-between; align-items:center;
-  border-bottom:1px solid var(--line); padding:.65rem 0;
-}
-.review-quantity > span { display:grid; gap:.18rem; font-weight:630 }
-.review-quantity small { font-weight:480 }
 .bag-panel { overflow-wrap:anywhere }
 .panel-content > div span { font-variant-numeric:tabular-nums }
 @container frame (width < 23rem) {

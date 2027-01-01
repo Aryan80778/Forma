@@ -33,7 +33,8 @@ test('Both home links open the same catalog with working categories', async ({ p
     await expect(page.locator('body')).not.toContainText(/\b(?:sample|demo)\b/i)
     await expect(page.locator('dialog')).toHaveCount(1)
     await expect(page.locator('dialog')).not.toBeVisible()
-    await expect(page.locator('.product-open:enabled')).toHaveCount(16)
+    await expect(page.locator('.product-open:enabled')).toHaveCount(17)
+    await expect(page.locator('.offer .add')).toHaveCount(16)
     await expect(page.locator('.topics button:enabled')).toHaveCount(6)
     await expect(page.locator('script[type=module]')).toHaveCount(1)
     expect(scripts.every(url => new URL(url).origin === new URL(page.url()).origin)).toBe(true)
@@ -56,9 +57,9 @@ test('Both home links open the same catalog with working categories', async ({ p
     )
     const ids = cards.map((item) => item.id)
     expect(new Set(ids).size).toBe(ids.length)
-    expect(ids).toHaveLength(16)
+    expect(ids).toHaveLength(17)
     const available = catalog.filter((item) => item.available).map((item) => item.id)
-    expect(new Set(ids)).toEqual(new Set([...available, 'apple-music']))
+    expect(new Set(ids)).toEqual(new Set([...available, 'apple-music', 'replit-core']))
     expect(cards).toEqual(
       subscriptions.map((item) => ({
         id: item.id,
@@ -90,12 +91,14 @@ test('Artwork, reading order and pricing fit phone, wide and enlarged layouts', 
       (img) => {
         const mark = img.parentElement?.querySelector<HTMLImageElement>('.inlay')
         return img.naturalWidth === 1536 && img.naturalHeight === 960 &&
-          mark?.currentSrc === img.currentSrc.replace(/\.webp$/, '.svg') &&
+          mark?.currentSrc === (img.closest('.offer')?.getAttribute('data-offer') === 'replit-core'
+            ? new URL('/home/enamel/replit.svg', location.href).href
+            : img.currentSrc.replace(/\.webp$/, '.svg')) &&
           mark.naturalWidth === img.naturalWidth && mark.naturalHeight === img.naturalHeight
       },
     ).length
   })
-  expect(count).toBe(16)
+  expect(count).toBe(17)
   for (const [width, height] of [
     [320, 720],
     [360, 720],
@@ -148,14 +151,15 @@ test('Artwork, reading order and pricing fit phone, wide and enlarged layouts', 
         for (const el of cards) {
           const rect = (s: string) => el.querySelector(s)!.getBoundingClientRect()
           const price = rect('.price'),
-            plus = rect('.add'),
+            stock = el.hasAttribute('data-unavailable'),
+            plus = rect(stock ? '.stock-label' : '.add'),
             name = rect('h2')
           if (el.scrollWidth > el.clientWidth + 1) add('overflow ' + el.dataset.offer)
-          if (price.right > plus.left + 0.1) add('price and add overlap ' + el.dataset.offer)
+          if (price.right > plus.left + 0.1 && price.bottom > plus.top + 0.1) add('price and add overlap ' + el.dataset.offer)
           if (rect('.price strong').bottom < rect('.price span').top) add('USDT wrapped')
           if (rect('h2').height > parseFloat(getComputedStyle(el.querySelector('h2')!).fontSize) * 1.5)
             add('name wrapped ' + el.dataset.offer)
-          if (plus.width < 47.9 || plus.height < 47.9) add('small add target')
+          if (!stock && (plus.width < 47.9 || plus.height < 47.9)) add('small add target')
           if (name.top < rect('.picture').bottom || price.top < rect('.facts').bottom)
             add('stack overlap')
         }
@@ -380,7 +384,7 @@ test('Compact tools stay reachable and return to the browsing position', async (
     await expect(page.locator('.empty h2')).toHaveText('No matches')
     await page.locator('.clear').tap()
     await expect(field).toBeFocused()
-    await expect(page.locator('.offer:visible')).toHaveCount(16)
+    await expect(page.locator('.offer:visible')).toHaveCount(17)
     await field.press('Escape')
     await expect(page.locator('.find')).toBeFocused()
     await expect(field).toBeHidden()
@@ -390,7 +394,7 @@ test('Compact tools stay reachable and return to the browsing position', async (
   await audit(page)
   await page.getByRole('button', { name: 'Browse subscriptions' }).tap()
   await expect(page.locator('h1:visible')).toHaveText('Subscriptions')
-  await expect(page.locator('.offer:visible')).toHaveCount(16)
+  await expect(page.locator('.offer:visible')).toHaveCount(17)
 })
 
 test('Sorting is explicit and reversible with touch and keyboard', async ({ page }) => {
@@ -410,10 +414,10 @@ test('Sorting is explicit and reversible with touch and keyboard', async ({ page
   await page.keyboard.press('ArrowUp')
   await page.keyboard.press('Enter')
   await expect(sort).toBeFocused()
-  expect(await names.allTextContents()).toEqual([...initial].sort((a,b) => a.localeCompare(b, 'en')))
+  expect(await names.allTextContents()).toEqual([...initial.slice(0,-1).sort((a,b) => a.localeCompare(b, 'en')), 'Replit Core'])
   await sort.tap()
   await menu.getByText('Price high to low').tap()
-  const amounts = (await page.locator('.offer .price strong').allTextContents()).map(Number)
+  const amounts = (await page.locator('.offer:not([data-unavailable]) .price strong').allTextContents()).map(Number)
   expect(amounts).toEqual([...amounts].sort((a,b) => b-a))
   await sort.tap()
   await page.keyboard.press('Escape')

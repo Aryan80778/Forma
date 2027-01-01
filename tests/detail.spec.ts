@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { audit, phone, serveBuild } from './app'
+import { quantityLimit } from '../src/home/offers'
 import { subscriptions } from '../src/home/selection'
 
 serveBuild()
@@ -18,14 +19,14 @@ async function closed(page: Page) {
   await expect(page).toHaveURL(/\/(home\/)?$/)
 }
 
-test('All sixteen products retain their own identity, timing and full price', async ({ page }) => {
+test('All sixteen in-stock products retain their own identity, timing and full price', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
   page.on('response', response => {
     if (response.status() >= 400) errors.push(response.url())
   })
   await ready(page)
-  for (const item of subscriptions) {
+  for (const item of subscriptions.filter(item => quantityLimit(item) > 0)) {
     const trigger = product(page, item.id).locator('.product-open')
     await trigger.tap()
     await expect(dialog(page)).toHaveAccessibleName(item.name)

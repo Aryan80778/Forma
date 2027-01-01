@@ -81,8 +81,8 @@ export const activation = {
   },
   'Team invite': {
     short: 'Invite',
-    art: 'invite',
-    text: 'Accept the invitation in your email.',
+    art: 'link',
+    text: 'Open the team invitation on your Forma order page.',
   },
   'Redeem link': {
     short: 'Link',
@@ -91,8 +91,8 @@ export const activation = {
   },
   'Email & password': {
     short: 'Login',
-    art: 'invite',
-    text: 'Sign in with the account details supplied with your order.',
+    art: 'ticket',
+    text: 'Use the login details on your Forma order page.',
   },
 } satisfies Record<Delivery, { short: string; art: string; text: string }>
 
@@ -122,14 +122,18 @@ const storefront = [...catalog, music]
   .map(sampleOffer)
   .sort((a, b) => rank(a) - rank(b))
 
-export const subscriptions = storefront.filter(item => quantityLimit(item) > 0)
-export const unavailable = storefront.filter(item => !quantityLimit(item))
+// An active offer with zero inventory stays listed. Retired offers only support old IDs.
+export const subscriptions = storefront.filter(item => item.available)
+  .sort((a, b) => Number(!quantityLimit(a)) - Number(!quantityLimit(b)))
+export const retired = storefront.filter(item => !item.available)
 
 export function detailFor(item: StoreOffer) {
   const { name, description, category, validity, delivery, timing, price } = item
+  const limit = quantityLimit(item)
+  const status = limit ? undefined : item.available && item.stock === 0 ? 'Out of stock' : 'Unavailable'
   return {
     name, description, category, validity, delivery, timing,
-    requirement: item.requirement, price, limit: quantityLimit(item),
+    requirement: item.requirement, starts: item.starts, price, limit, status,
     uses: alsoUsefulFor[item.id],
     amount: (price / 100).toFixed(2),
     categoryIcon: categoryIcon(category),

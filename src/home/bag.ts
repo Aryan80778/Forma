@@ -33,21 +33,21 @@ export function selection(cards: HTMLElement[], key: string) {
   }
 }
 
-function product(card: HTMLElement): ProductDetail {
+export function product(card: HTMLElement): ProductDetail {
   return JSON.parse(card.querySelector<HTMLButtonElement>('.product-open')!.dataset.details!)
 }
 
-function text<K extends keyof HTMLElementTagNameMap>(tag: K, copy: string) {
+export function text<K extends keyof HTMLElementTagNameMap>(tag: K, copy: string) {
   const node = document.createElement(tag)
   node.textContent = copy
   return node
 }
 
-function fromTemplate<T extends HTMLElement>(id: string) {
+export function fromTemplate<T extends HTMLElement>(id: string) {
   return document.querySelector<HTMLTemplateElement>('#' + id)!.content.firstElementChild!.cloneNode(true) as T
 }
 
-function stepper(item: ProductDetail, count: number, onChange: (n: number) => void) {
+export function stepper(item: ProductDetail, count: number, onChange: (n: number) => void) {
   const control = fromTemplate<HTMLElement>('quantity-template')
   const less = control.querySelector<HTMLButtonElement>('.decrease')!
   const more = control.querySelector<HTMLButtonElement>('.increase')!
@@ -72,55 +72,12 @@ function stepper(item: ProductDetail, count: number, onChange: (n: number) => vo
 }
 
 const amount = (item: ProductDetail, n: number) => (item.price * n / 100).toFixed(2)
-const terms = (item: ProductDetail, n: number) =>
-  [n === 1 ? item.validity : n + ' units · ' + item.validity + ' each', item.delivery, item.timing].join(' · ')
-
-// A direct review has independent state. Closing it returns to the same product.
-export function reviewProduct(card: HTMLElement, close: () => void) {
-  const item = product(card)
-  const dialog = fromTemplate<HTMLDialogElement>('panel-template')
-  const content = dialog.querySelector('.panel-content')!
-  dialog.classList.add('quick-review')
-  dialog.querySelector('h2')!.textContent = 'Review purchase'
-  dialog.querySelector('.panel-done')!.textContent = 'Back to product'
-  dialog.querySelectorAll('button').forEach(button => button.onclick = close)
-  dialog.addEventListener('cancel', event => { event.preventDefault(); close() })
-  dialog.addEventListener('click', e => {
-    if (e.target !== dialog) return
-    const r = dialog.getBoundingClientRect()
-    if (e.clientY < r.top || e.clientX < r.left || e.clientX > r.right || e.clientY > r.bottom) close()
-  })
-  const details = text('div', '')
-  details.append(text('strong',item.name), text('span',item.amount + ' USDT'), text('small', terms(item, 1)))
-  const total = text('div', '')
-  total.setAttribute('role','status')
-  const value = text('strong', item.amount + ' USDT')
-  total.append(text('strong','Total'), value)
-  content.append(details)
-  if (item.limit > 1) {
-    const row = text('section', '')
-    row.className = 'review-quantity'
-    const label = text('span','Quantity')
-    const hint = text('small','')
-    const update = (n: number) => {
-      hint.textContent = 'Max ' + item.limit + (item.delivery === 'Email & password' ? ' accounts' : item.delivery === 'Team invite' ? ' seats' : ' units')
-      value.textContent = amount(item,n) + ' USDT'
-    }
-    update(1)
-    label.append(hint)
-    row.append(label, stepper(item, 1, update))
-    content.append(row)
-  }
-  content.append(total, text('p','Checkout isn’t available yet. No order has been placed.'))
-  document.body.append(dialog)
-  dialog.showModal()
-  return dialog
-}
 
 export function setupBag(
   selectionState: ReturnType<typeof selection>,
   onChange: () => void,
   openProduct: (card: HTMLElement) => void,
+  continueFromBag: () => void,
 ) {
   const { items, save } = selectionState
   const view = document.getElementById('bag-screen')!
@@ -173,7 +130,7 @@ export function setupBag(
     const price = row.querySelector('.line-price b')!
     const validity = row.querySelector('.line-terms')!
     row.toggleAttribute('data-unavailable', !item.limit)
-    row.querySelector('.line-access')!.textContent = !item.limit ? 'Currently unavailable' : item.delivery + ' · ' + item.timing
+    row.querySelector('.line-access')!.textContent = item.status ?? (item.delivery + ' · ' + item.timing)
     function update(n: number) {
       validity.textContent = n === 1 ? item.validity : item.validity + ' · ' + item.amount + ' USDT each'
       price.textContent = amount(item, n)
@@ -260,36 +217,19 @@ export function setupBag(
     history.back()
   }
 
-  function openPanel(review: boolean) {
-    if (review && [...items].some(card => !product(card).limit)) {
-      history.replaceState({forma:'#bag'}, '', '#bag')
-      return
-    }
+  function openHelp() {
     if (panel) return
     const dialog = fromTemplate<HTMLDialogElement>('panel-template')
     panel = dialog
     const content = dialog.querySelector('.panel-content')!
-    dialog.querySelector('h2')!.textContent = review ? 'Review your bag' : 'Bag help'
-    if (review) {
-      for (const card of items) {
-        const item = product(card)
-        const line = document.createElement('div')
-        line.append(text('strong', item.name), text('span', amount(item, quantity(card)) + ' USDT'),
-          text('small', terms(item, quantity(card))))
-        content.append(line)
-      }
-      const total = document.createElement('div')
-      total.append(text('strong','Bag total'), text('strong',bagTotal))
-      content.append(total, text('p', 'Checkout isn’t available yet. No order has been placed.'))
-    } else {
-      for (const [question, answer] of [
-        ['What does the price cover?', 'Each price is for the full period shown next to that subscription.'],
-        ['How do I receive an item?', 'Tap a product to check its delivery method and timing. Different subscriptions may arrive separately.'],
-        ['What does quantity mean?', 'Each unit is a separate subscription for the period shown. Adding units does not extend your plan.'],
-        ['Can I change my selection?', 'Use the bin to remove an item. Undo is available until you leave your bag.'],
-        ['Where can I find an order?', 'Ordering isn’t open yet. Adding a subscription here won’t place an order.'],
-      ]) content.append(text('h3', question), text('p', answer))
-    }
+    dialog.querySelector('h2')!.textContent = 'Bag help'
+    for (const [question, answer] of [
+      ['What does the price cover?', 'Each price is for the full period shown next to that subscription.'],
+      ['How do I receive an item?', 'Open your order page on Forma to access each item as it becomes ready. Tap a product to check its delivery time.'],
+      ['What does quantity mean?', 'Each unit is a separate subscription for the period shown. Adding units does not extend your plan.'],
+      ['Can I change my selection?', 'Use the bin to remove an item. Undo is available until you leave your bag.'],
+      ['What happens next?', 'Choose Checkout to check prices and delivery times. Choose your USDT network on the payment screen.'],
+    ]) content.append(text('h3', question), text('p', answer))
     dialog.querySelectorAll('button').forEach(button => button.addEventListener('click',back))
     dialog.addEventListener('cancel', e => { e.preventDefault(); back() })
     dialog.addEventListener('click', e => {
@@ -304,7 +244,7 @@ export function setupBag(
 
   function sync(hash: string) {
     returning = false
-    if (panel && hash !== '#bag/help' && hash !== '#bag/review') {
+    if (panel && hash !== '#bag/help') {
       panel.close()
       panel.remove()
       panel = undefined
@@ -312,7 +252,7 @@ export function setupBag(
     }
     if (!hash.startsWith('#bag/') && hash !== '#bag') return hide()
     show()
-    if (hash === '#bag/help' || hash === '#bag/review') openPanel(hash === '#bag/review' && !!items.size)
+    if (hash === '#bag/help') openHelp()
   }
   function navigate(hash: string, replace = false) {
     if (replace) history.replaceState({ forma: hash }, '', hash)
@@ -321,10 +261,20 @@ export function setupBag(
   }
   for (const q of ['.bag-back','.bag-more','.browse-again']) get(q).addEventListener('click',back)
   get('.bag-help').addEventListener('click', () => navigate('#bag/help'))
-  get('.bag-next').addEventListener('click', () => navigate('#bag/review'))
+  get('.bag-next').addEventListener('click', continueFromBag)
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && location.hash === '#bag' && !document.querySelector('dialog[open]')) back()
   })
-  return { sync, navigate, get active() {return !view.hidden},
+  function complete(linesToRemove:HTMLElement[]) {
+    for(const card of linesToRemove) {
+      items.delete(card)
+      quantities.delete(card)
+      lines.get(card)?.remove()
+      lines.delete(card)
+    }
+    list.querySelectorAll('.bag-removed').forEach(row=>row.remove())
+    change('Order confirmed.')
+  }
+  return { sync, navigate, complete, get active() {return !view.hidden},
     focusItem(card: HTMLElement) { lines.get(card)?.querySelector<HTMLButtonElement>('button')?.focus({preventScroll:true}) } }
 }

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 136" fill="none">
+  <defs>
+    <linearGradient id="edge" x1="38" y1="46" x2="87" y2="120" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#b596ff"/><stop offset=".27" stop-color="#7647d4"/><stop offset=".84" stop-color="#4115a4"/><stop offset="1" stop-color="#5220b8"/>
+    </linearGradient>
+    <linearGradient id="paper" x1=".24" y1="0" x2=".57" y2="1">
+      <stop stop-color="#fff"/><stop offset=".34" stop-color="#fbfaff"/><stop offset=".9" stop-color="#c5aeff"/>
+    </linearGradient>
+    <linearGradient id="face" x1="26" y1="46" x2="96" y2="120" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#be9eff"/><stop offset=".25" stop-color="#9e78fe"/><stop offset=".6" stop-color="#7840e3"/><stop offset="1" stop-color="#5017b1"/>
+    </linearGradient>
+    <linearGradient id="rim" x1=".35" y1="0" x2=".57" y2="1">
+      <stop stop-color="white" stop-opacity=".85"/><stop offset=".44" stop-color="#e3caff" stop-opacity=".34"/><stop offset="1" stop-color="#c0a2fb" stop-opacity=".08"/>
+    </linearGradient>
+    <linearGradient id="foil" x2=".38" y2="1">
+      <stop stop-color="#fff"/><stop offset=".4" stop-color="#faf5ff"/><stop offset="1" stop-color="#d4bcff"/>
+    </linearGradient>
+    <filter id="shade" x="-55%" y="-140%" width="210%" height="380%"><feGaussianBlur stdDeviation="5"/></filter>
+    <filter id="depth" x="-35%" y="-35%" width="170%" height="170%"><feDropShadow dy="2" stdDeviation="2" flood-color="#370780" flood-opacity=".27"/></filter>
+    <path id="pocket" d="M23 56Q23 49 31 50L59 54Q65 55 69 60L73 65Q76 68 81 67L118 59Q125 57 125 65V100Q125 112 112 114L39 126Q24 128 24 112Z"/>
+  </defs>
+  <ellipse cx="73" cy="117" rx="48" ry="6.5" fill="#511789" opacity=".22" filter="url(#shade)"/>
+  <g transform="translate(-1 -2) rotate(6 72 68)">
+    <path d="M18 45Q18 33 31 31L101 21Q114 19 115 32L122 100Q122 111 108 113L36 125Q22 127 21 113Z" fill="url(#edge)" stroke="url(#rim)" stroke-width="1.4"/>
+    <path d="M22 46Q22 36 32 35L102 25Q111 24 112 32L116 97 26 114Z" fill="#5720ab"/>
+    <g transform="rotate(-18 70 61)" filter="url(#depth)">
+      <rect x="33" y="15" width="75" height="81" rx="11" fill="url(#paper)" stroke="#fff" stroke-width="1.5"/>
+      <path d="M47 29h20m-20 8h36" stroke="#bc9efb" stroke-width="4" stroke-linecap="round"/>
+    </g>
+    <g transform="rotate(7 92 51)" filter="url(#depth)">
+      <rect x="58" y="24" width="61" height="64" rx="10" fill="url(#paper)" stroke="#fff" stroke-width="1.4"/>
+      <circle cx="95" cy="44" r="11" fill="#ddcaff"/>
+      <path d="m90.4 44 3.4 3.4 6.3-7" stroke="#6228c9" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M70 40h7m-7 7h7" stroke="#c7b0fc" stroke-width="3.4" stroke-linecap="round"/>
+    </g>
+    <use href="#pocket" transform="translate(-3 1)" fill="url(#edge)"/>
+    <use href="#pocket" fill="url(#face)" stroke="url(#rim)" stroke-width="1.45"/>
+    <g transform="translate(62 74) skewY(-9) scale(.54 .55)" fill="url(#foil)" filter="url(#depth)">
+      <path d="M8.8 19.2L2.1 61.5C11.6 61.5 17.1 56.4 18.6 47.3L23.2 19.7C24.3 14.5 28.9 10.4 33 9.2C21.2 9.2 12.1 11.5 8.8 19.2Z" fill="#d9c3ff"/>
+      <path d="M1 37Q2 20.2 16 20.2H33C31 27.9 27 32 19 32H12Q4 32 1 37Z"/>
+      <path d="M8.1 23C9.6 8 16.9 .2 30.6 .2H43.9C42.5 9.1 38.1 12.9 29.4 12.9H23.8C17.4 12.9 12.1 16.8 8.1 23Z"/>
+    </g>
+  </g>
+</svg>

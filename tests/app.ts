@@ -18,15 +18,6 @@ export const serveBuild = () =>
     })
   })
 export const phone = { width: 390, height: 844 }
-export const open = async (page: Page, style: string) => {
-  await page.goto('/' + style)
-  await page.locator('.product-open').first().waitFor({ timeout: 20000 })
-  await page.evaluate(() => document.fonts.ready)
-}
-export const close = async (page: Page) => {
-  await page.getByRole('button', { name: 'Close', exact: true }).click()
-  await expect(page.getByRole('dialog')).toHaveCount(0)
-}
 export const audit = async (page: Page) => {
   const { violations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
