@@ -323,6 +323,8 @@ footer { padding-block: 2.2rem max(2rem, env(safe-area-inset-bottom)); }
 @media (prefers-reduced-motion: no-preference) {
   .answers summary svg { transition: transform 180ms ease-out; }
   .chips > * { transition: background-color 160ms; }
+  .tabs a svg { transition: transform 160ms ease-out, color 160ms; }
+  .tabs a:active svg { transform: scale(.9); }
 }
 @media (forced-colors: active) {
   .solid-link, .chips > * { border: 1px solid ButtonText; }

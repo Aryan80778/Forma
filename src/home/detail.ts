@@ -2,7 +2,7 @@ import { setupOrders } from './order.ts'
 import { selection, setupBag } from './bag.ts'
 import { setupPurchase } from './purchase.ts'
 import { searchRank, suggest } from './discovery.ts'
-import { ART_MS, EASE, bump, fade } from './motion.ts'
+import { ART_MS, EASE, EASE_MOVE, bump, cascade, fade, pop } from './motion.ts'
 import { push, travelledBack } from './route.ts'
 import './discovery.css'
 import type { ProductDetail } from './selection.ts'
@@ -161,12 +161,15 @@ function keepArt() {
   keycap.style.removeProperty('visibility')
 }
 
-// The artwork lands in its slot while the rest of the sheet fades in behind it.
+// The artwork lands in its slot while the surface settles under it and the
+// details assemble behind it. The slot is measured before the surface moves, so
+// the artwork arrives exactly where it rests.
 function arriveArt(source: { box: DOMRect; edge: string }) {
   const slot = sheetArt()
   keycap.style.visibility = 'hidden'
-  fade(body, 0, 1, 200)
-  fade(sheetTotal, 0, 1, 200)
+  sheet.classList.add('lifting')
+  cascade(body, 30, 90)
+  fade(sheetTotal, 0, 1, 240)
   void travelArt(source.box, slot.box, [corners(source.edge, '0px'), corners(slot.edge, slot.edge)]).then(() => {
     keycap.style.removeProperty('visibility')
     keepArt()
@@ -175,7 +178,7 @@ function arriveArt(source: { box: DOMRect; edge: string }) {
 
 function resetMotion() {
   drag = undefined
-  sheet.classList.remove('entering', 'dragging', 'returning', 'leaving')
+  sheet.classList.remove('entering', 'dragging', 'returning', 'leaving', 'lifting')
   sheet.style.removeProperty('--pull')
   keepArt()
   releaseFades()
@@ -197,6 +200,7 @@ function present(button: HTMLButtonElement) {
     if (!moving) sheet.classList.add('entering')
     sheet.showModal()
     if (moving) arriveArt(source!)
+    else cascade(body, 30, 110)
   }
   panel.scrollTop = body.scrollTop = 0
   closeButton.focus({ preventScroll: true })
@@ -235,15 +239,15 @@ function restoreCatalog() {
 
 async function leave() {
   if (!current || sheet.classList.contains('leaving')) return
-  sheet.classList.remove('entering', 'dragging', 'returning')
+  sheet.classList.remove('entering', 'dragging', 'returning', 'lifting')
   sheet.classList.add('leaving')
   const home = cardArt()
   if (home && animated()) {
     // The artwork returns to its card. The rest of the sheet fades out under it.
     const slot = sheetArt()
     keycap.style.visibility = 'hidden'
-    holdFade(body, 180)
-    holdFade(sheetTotal, 180)
+    holdFade(body, 200)
+    holdFade(sheetTotal, 200)
     await travelArt(slot.box, home.box, [corners(slot.edge, slot.edge), corners(home.edge, '0px')])
     if (sheet.classList.contains('leaving')) restoreCatalog()
     return
@@ -333,7 +337,7 @@ stage.addEventListener('pointermove', (event) => {
   if (!drag || event.pointerId !== drag.id) return
   drag.offset = Math.max(0, event.clientY - drag.y)
   if (!drag.offset && !sheet.classList.contains('dragging')) return
-  sheet.classList.remove('entering', 'returning')
+  sheet.classList.remove('entering', 'returning', 'lifting')
   sheet.classList.add('dragging')
   sheet.style.setProperty('--pull', drag.offset + 'px')
 })
@@ -354,7 +358,9 @@ function release(event: PointerEvent) {
 }
 // Completing a short pull must never restart the entrance animation.
 sheet.addEventListener('animationend', (event) => {
-  if (event.animationName === 'sheet-in') sheet.classList.remove('entering')
+  if (event.animationName === 'sheet-in' || event.animationName === 'sheet-lift') {
+    sheet.classList.remove('entering', 'lifting')
+  }
 })
 sheet.addEventListener('transitionend', (event) => {
   if (event.target === sheet) sheet.classList.remove('returning')
@@ -543,23 +549,31 @@ function liftArtwork(card: HTMLElement) {
   const size = Math.min(from.width, from.height) / side
   const dx = from.left + from.width / 2 - (to.left + to.width / 2)
   const dy = from.top + from.height / 2 - (to.top + to.height / 2)
+  // One continuous arc: it leaves the card, bends towards Bag and shrinks as it
+  // goes. Sampling the curve keeps the path smooth at every point.
+  const frames = Array.from({ length: 17 }, (_, step) => {
+    const t = step / 16
+    const rest = 1 - t
+    return {
+      transform: `translate(${rest * rest * dx + 2 * rest * t * dx * .2}px, ${rest * rest * dy + 2 * rest * t * dy * .96}px) scale(${1 + (size - 1) * Math.pow(rest, 1.5)})`,
+      opacity: t > .86 ? Math.max(0, 1 - (t - .86) / .14) : 1,
+    }
+  })
   let landed = false
   const land = () => {
     if (landed) return
     landed = true
     ghost.remove()
     if (airborne > 0 && --airborne === 0) paintBadge()
+    pop(target.querySelector<HTMLElement>('svg'))
   }
-  const run = ghost.animate(
-    [
-      { transform: `translate(${dx}px, ${dy}px) scale(${size})` },
-      { transform: `translate(${dx * .28}px, ${dy * .8}px) scale(${Math.max(1, size * .5)})`, offset: .58 },
-      { transform: 'none' },
-    ],
-    { duration: 400, easing: 'cubic-bezier(.4,.72,.3,1)' },
-  )
+  const run = ghost.animate(frames, { duration: 460, easing: EASE_MOVE })
   run.finished.then(land, land)
-  window.setTimeout(land, 700)
+  window.setTimeout(land, 900)
+  // The card answers the tap too, so the copy reads as leaving from under the finger.
+  for (const image of picture.querySelectorAll('img')) {
+    image.animate([{ transform: 'none' }, { transform: 'scale(1.03)', offset: .28 }, { transform: 'none' }], { duration: 320, easing: 'ease-out' })
+  }
   return true
 }
 
@@ -620,12 +634,27 @@ function refresh() {
   hero.hidden = topic !== 'All' || !!query
 }
 
-function select(value: string, position = 0, query = '') {
+// A new list assembles instead of appearing: every visible card rises a little.
+// The delay stops growing, so late cards never wait for the early ones.
+function assembleList() {
+  if (!animated()) return
+  let index = 0
+  for (const card of grid.querySelectorAll<HTMLElement>('.offer')) {
+    if (card.hidden) continue
+    card.animate(
+      [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }],
+      { duration: 260, delay: 40 + Math.min(index++, 9) * 18, easing: EASE, fill: 'backwards' },
+    )
+  }
+}
+
+function select(value: string, position = 0, query = '', assemble = false) {
   topic = value
   search.value = query
   searchOpen = false
   refresh()
   window.scrollTo(0, position)
+  if (assemble) assembleList()
 }
 
 // Only opening a layer adds a history entry. Typing and choosing a sort never do.
@@ -651,7 +680,10 @@ function restoreList() {
   const sorted = pendingSort !== undefined
   pendingSort = undefined
   select(view.topic, view.scroll, view.query)
-  if (sorted) window.scrollTo(0, listTop())
+  if (sorted) {
+    window.scrollTo(0, listTop())
+    assembleList()
+  }
   if (view.layer === 'sort') showOptions()
   else if (wasSorting) sort.focus({preventScroll:true})
   else if (wasSaved) savedButton.focus({preventScroll:true})
@@ -664,7 +696,7 @@ function openList(next: 'Saved') {
   }
   pushView('saved')
   setOrder(0)
-  select(next)
+  select(next, 0, '', true)
   remember()
 }
 function updateEdge() {
@@ -701,6 +733,7 @@ function add(card: HTMLElement, fly = true) {
   if (fly && liftArtwork(card)) airborne += 1
   else settle()
   refresh()
+  pop(card.querySelector<HTMLElement>('.add'))
   announcement.textContent = nameOf(card) + ' added to bag'
 }
 for (const card of cards) {
@@ -738,8 +771,8 @@ sheetAdd.addEventListener('click', () => {
   visitBagOnClose = !basket.active
   dismiss()
 })
-for (const btn of categories) btn.addEventListener('click', () => select(btn.dataset.topic!))
-home.addEventListener('click', () => select('All'))
+for (const btn of categories) btn.addEventListener('click', () => select(btn.dataset.topic!, 0, '', true))
+home.addEventListener('click', () => select('All', 0, '', true))
 savedButton.addEventListener('click', () => openList('Saved'))
 bagButton.addEventListener('click', () => {
   settle()

@@ -185,7 +185,9 @@ function ProductSheet() {
           <button type="button" className="sheet-add" aria-label="Add to bag">
             <Icon name="tote" /><Icon name="check" /><span>Add to bag</span>
           </button>
-          <button type="button" className="sheet-buy" aria-haspopup="dialog">Buy now</button>
+          <button type="button" className="sheet-buy" aria-haspopup="dialog">
+            Buy now <Icon name="next" />
+          </button>
         </div>
       </div>
     </dialog>

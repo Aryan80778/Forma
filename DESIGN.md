@@ -17,6 +17,7 @@
 - Har card ka rang sirf upar ke artwork tak hai. Glass ke kinare aur ceramic tile ke peeche ki lehron se product ki alag pehchaan banti hai. Neeche safed panel par naam, validity, activation aur poori USDT price ek hi jagah milte hain.
 - Glass aur background ko 704 × 440 ki jagah 1536 × 960 par dobara render kiya hai. Logo ka alag SVG usi camera angle par baitha hai. Shadow sirf logo ke neeche hai. Card tap karne par badi view bhi wahi dono files istemaal karti hai.
 - DM Sans mein naam aur price ko zyada weight diya hai. Card ka + gahre plum rang mein hai. Add karne par violet tick aur tab ya header ka count confirmation dete hain. Heart aur + ke liye alag 48px touch targets hain.
+- Logo aur artwork waise hi hain. Safed panel mein ek hairline price row ko alag karti hai aur validity aur access type ke beech bhi hairline hai. Price tabular numerals mein hai. Hover par sirf background artwork 4.5% zoom hoti hai, logo wahi rehta hai; tap par card .984 tak daba-ta hai.
 - Card kholne par wahi artwork badi hoti hai: card ka picture ek top-layer popover mein sheet ke art slot tak jaata hai, aur band karne par wahi rasta wapas jaata hai. Sheet ka apna artwork is dauran chhupa rehta hai aur kuch animate nahi karta. Jaldi tap karne par flight beech mein hi muda deti hai. Popover API na ho toh sheet pehle ki tarah neeche se aati hai. Reduced motion mein koi flight nahi.
 - Product sheet mein total aur dono buttons har size par dikhte hain. Chhoti screen par sheet ka baaki hissa unke peeche scroll hota hai, aur scroll ke ant mein kuch bhi unke neeche nahi chhupta.
 - Phone par do columns aur neeche se khulne wali product sheet hai. Desktop par chaar columns aur side by side artwork aur details hain. Back, Escape, × aur phone par artwork neeche swipe karne se product band hota hai. Reduced motion ka bhi support hai.
@@ -25,7 +26,7 @@
 
 - All poora catalog wapas laata hai. Paanch shortcuts AI tools, Design, Work, Code aur Media ko ek row mein rakhte hain. Bade system fonts par jagah ke hisaab se row wrap hoti hai.
 - Code mein pehle Cursor Pro aur GitHub Copilot milte hain. ChatGPT Plus jaise shared tools baad mein aate hain. Price ya A–Z sort chuno toh wahi order chalta hai. Ek offer ki price, saved state aur bag entry sab categories mein ek hi rehti hain. Code se ChatGPT Plus khologe toh code review ka example milega. Design se khologe toh images ka.
-- Header ke top right mein Bag desktop par hai, phone par tab bar mein. Card ka plus item add karta hai. Check se Bag khulta hai. Product details mein price alag row mein hai. Lavender Add to bag ke baad usi jagah View bag aata hai. Violet Buy now sirf selected offer ka Checkout kholta hai. Bag unchanged rehta hai. Card composition aur original art unchanged hain.
+- Header ke top right mein Bag desktop par hai, phone par tab bar mein. Card ka plus item add karta hai. Check se Bag khulta hai. Product details mein price alag row mein hai. Lavender Add to bag ke baad usi jagah View bag aata hai. Violet Buy now sirf selected offer ka Checkout kholta hai; uska arrow hover aur tap par aage badhta hai. Bag unchanged rehta hai. Card composition aur original art unchanged hain.
 - Add karne par artwork ki chhoti copy Bag tak jaati hai, chahe woh header mein ho ya tab mein. Count tab badalta hai jab woh copy pahunchti hai; bag ka state aur screen reader ka naam turant update ho jaate hain. Product sheet se add karne par sheet hi Bag ko dhak leti hai, isliye wahan count turant badalta hai. Flight kabhi tap ko nahi rok-ti.
 - Bag mein selected offers addition order mein aate hain. Dedicated view mein Back, count aur Help, compact rows, inline Undo, har product ke saath delivery method aur timing, aur har size par sticky total aur Checkout hai. Multi-unit offers mein minus aur plus se count badalta hai. Ek se kam ya stock limit se zyada units select nahi ho sakte. Desktop par summary right side mein hai. Checkout se poore bag ka total aur delivery terms dikhte hain.
 - Browser Back aur top Back same shopping position par laate hain. Bag ke product view se wapas Bag khulta hai. Remove sirf Bag row mein hai. Undo Bag chhodne tak available hai, including the last removed item.
@@ -55,8 +56,12 @@
 
 ## Motion
 
-- Sab transitions `src/home/motion.ts` mein hain: tap feedback 140ms, nayi screen 260ms, artwork 280ms, badge 220ms. Koi bhi helper user ko nahi rok-ta, aur reduced motion setting mein sab band ho jaate hain.
+- Sab transitions `src/home/motion.ts` mein hain: tap feedback 120ms, nayi screen 320ms, artwork 340ms, badge 260ms. Arrivals `cubic-bezier(.16, 1, .3, 1)` par aate hain aur travelling artwork `cubic-bezier(.25, .8, .25, 1)` par. Koi bhi helper user ko nahi rok-ta, aur reduced motion setting mein sab band ho jaate hain.
+- Screen sirf slide nahi hoti: container 20px khisakta hai aur uske blocks ek-ek karke 36ms ke gap se uthte hain, isliye har screen banti hui lagti hai. Product sheet khulte time category, naam, description aur facts isi tarah aate hain.
 - Bag > Checkout > Payment mein aage jaane par screen daayein se aati hai, Back par baayein se. Direction `src/home/route.ts` ke depth counter se aati hai, isliye Forward aur Back dono sahi disha mein aate hain.
+- Card tap par card thoda daba-ta hai, artwork card se sheet tak ek hi rasta jaata hai, aur sheet ki surface uske neeche 280ms mein settle hoti hai. Band karne par sheet aur veil saath jaate hain aur artwork wapas card par utarta hai.
+- Add par artwork ki copy ek hi arc par Bag tak jaati hai: 16 samples wala curve, 460ms, aakhir mein halka fade aur Bag icon par ek pop. Card ki picture bhi ek chhota pulse deti hai aur Add button ek baar pop karta hai.
+- Category, Saved ya sort badalne par sirf dikhne wale cards 10px uthte hain; delay nau cards ke baad nahi badhta. Search type karne par koi animation nahi hai.
 - Quantity badalne par total ke digits slide hokar badalte hain: purana number upar jaata hai, naya neeche se aata hai. Beech mein purana copy screen readers se chhupi rehti hai.
 - Scroll par koi fade-in, parallax ya lagataar chalne wala animation nahi hai. Sirf header ka shadow badalta hai.
 

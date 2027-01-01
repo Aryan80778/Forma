@@ -151,8 +151,8 @@
 @media (prefers-reduced-motion:no-preference) {
   .bag-removed { animation:arrive .16s ease-out }
   .bag-panel[open] { animation:arrive .19s ease-out }
-  #bag-screen button { transition:background-color .14s,opacity .12s }
-  #bag-screen button:active { opacity:.76 }
+  #bag-screen button { transition:background-color .14s,opacity .12s,transform .14s ease-out }
+  #bag-screen button:active { opacity:.76; transform:scale(.98) }
   @keyframes arrive { from { opacity:0; translate:0 5px } }
 }
 /* Use the same custom bag as the empty state, without a second illustration there. */
