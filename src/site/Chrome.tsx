@@ -42,11 +42,11 @@ export function PageHeader() {
   )
 }
 
-// The phone's four destinations. Help stays in the footer and inside checkout.
+// The phone's three destinations. Saved sits in the header beside search; Help
+// stays in the footer and inside checkout.
 export function TabBar({ page }: { page: PageName }) {
   const tabs: [label: string, icon: IconName, view: string, name?: string][] = [
     ['Shop', 'store', 'all', 'home'],
-    ['Saved', 'heart', 'saved'],
     ['Orders', 'receipt', 'orders'],
   ]
   return (

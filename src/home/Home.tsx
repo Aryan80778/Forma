@@ -12,9 +12,10 @@ function Masthead() {
   return (
     <>
       <header className="sky">
-        <div className="wrap masthead">
+        <div className="wrap masthead store">
           <Wordmark as="button" />
-          <div className="search" role="search">
+          <div className="search" role="search" id="store-search">
+            <button type="button" className="dismiss" aria-label="Close search"><Icon name="back" /></button>
             <Icon name="search" />
             <input
               placeholder="Search apps and tools"
@@ -26,6 +27,15 @@ function Masthead() {
             <button className="clear" hidden aria-label="Clear search"><Icon name="close" /></button>
           </div>
           <div className="tools">
+            <button
+              type="button"
+              className="find"
+              aria-label="Search apps and tools"
+              aria-expanded="false"
+              aria-controls="store-search"
+            >
+              <Icon name="search" />
+            </button>
             <button className="saved" aria-label="Saved subscriptions">
               <Icon name="heart" />
               <span>Saved</span>
@@ -539,7 +549,10 @@ export function renderStorefront(template: string) {
   const body = renderToStaticMarkup(<Storefront />)
   // Hoist React's preload hints for the first screen. Lazy artwork stays lazy.
   const hints = body.match(/<link [^>]+\/>/g) || []
+  // Mark the document before the first paint, so the phone header can hide its
+  // search field right away and open it from the header button instead.
+  const script = '<script>document.documentElement.classList.add("js")</script>'
   return template
-    .replace('</head>', hints.join('\n') + '\n</head>')
+    .replace('</head>', script + '\n' + hints.join('\n') + '\n</head>')
     .replace('<!--forma-->', () => body.replace(/<link [^>]+\/>/g, ''))
 }

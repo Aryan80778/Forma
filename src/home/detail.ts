@@ -371,12 +371,34 @@ const bag = bagState.items
 const savedButton = document.querySelector<HTMLButtonElement>('.saved')!
 const bagButton = document.querySelector<HTMLButtonElement>('.bag')!
 const tabShop = document.querySelector<HTMLAnchorElement>('.tabs [data-show=all]')!
-const tabSaved = document.querySelector<HTMLAnchorElement>('.tabs [data-show=saved]')!
 const tabBag = document.querySelector<HTMLAnchorElement>('.tabs .tab-bag')!
 const header = document.querySelector<HTMLElement>('.sky')!
 const home = header.querySelector<HTMLButtonElement>('.brand')!
 const search = document.querySelector<HTMLInputElement>('.search input')!
 const clear = document.querySelector<HTMLButtonElement>('.search .clear')!
+const closeField = document.querySelector<HTMLButtonElement>('.search .dismiss')!
+const masthead = document.querySelector<HTMLElement>('.masthead')!
+const find = document.querySelector<HTMLButtonElement>('.tools .find')!
+let searchOpen = false
+// A phone hides the field until the header button opens it over the header row,
+// so the list below never moves. A query keeps it open, because the filter in
+// force has to stay visible.
+function syncSearch() {
+  const open = searchOpen || !!search.value.trim()
+  masthead.classList.toggle('searching', open)
+  find.setAttribute('aria-expanded', String(open))
+}
+function openSearch() {
+  searchOpen = true
+  syncSearch()
+  search.focus({ preventScroll: true })
+}
+// Leaving the field closes it, unless a query is still filtering the list.
+function settleSearch() {
+  if (search.value.trim()) return
+  searchOpen = false
+  syncSearch()
+}
 const marker = document.querySelector<HTMLElement>('.marker')!
 const sort = document.querySelector<HTMLButtonElement>('.sort')!
 const ordering = document.querySelector<HTMLElement>('.ordering')!
@@ -580,14 +602,15 @@ function refresh() {
   bagButton.setAttribute('aria-label', bagName)
   tabBag.setAttribute('aria-label', bagName)
   if (!airborne) paintBadge()
-  for (const tab of [tabShop, tabSaved]) tab.removeAttribute('aria-current')
-  ;(list ? tabSaved : tabShop).setAttribute('aria-current', 'page')
+  tabShop.removeAttribute('aria-current')
+  if (!list) tabShop.setAttribute('aria-current', 'page')
   title.textContent = query ? 'Results' : topic === 'All' ? 'Subscriptions' : topic
   resultCount.hidden = !query && !list
   resultCount.textContent = String(count)
   resultCount.setAttribute('aria-label',count + (count===1 ? ' subscription' : ' subscriptions'))
   search.placeholder = topic === 'All' ? 'Search apps and tools' : 'Search in ' + topic
   search.setAttribute('aria-label', search.placeholder)
+  syncSearch()
   empty.hidden = !!count
   if (!count) showEmpty(query)
   else announcement.textContent = count + (count === 1 ? ' subscription' : ' subscriptions') +
@@ -600,6 +623,7 @@ function refresh() {
 function select(value: string, position = 0, query = '') {
   topic = value
   search.value = query
+  searchOpen = false
   refresh()
   window.scrollTo(0, position)
 }
@@ -735,7 +759,7 @@ function visit(view: string) {
   if (view === 'bag') return bagButton.click()
   if (view === 'search') {
     window.scrollTo(0, 0)
-    search.focus({ preventScroll: true })
+    openSearch()
     return
   }
   if (view === 'saved') {
@@ -770,6 +794,16 @@ search.addEventListener('keydown', event => {
   }
 })
 clear.addEventListener('click', clearQuery)
+search.addEventListener('blur', settleSearch)
+find.addEventListener('click', openSearch)
+// The back control leaves search, so the header returns with an empty field.
+closeField.addEventListener('click', () => {
+  search.value = ''
+  searchOpen = false
+  refresh()
+  remember()
+  find.focus({ preventScroll: true })
+})
 
 // The sort choices are ordinary buttons, with visible current state and
 // optional arrow-key navigation. Never reorder products just by opening it.

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { audit, bagControl, phone, savedControl, serveBuild } from './app'
+import { audit, bagControl, openSearch, phone, savedControl, serveBuild } from './app'
 
 serveBuild()
 test.use({ viewport: phone, isMobile: true, hasTouch: true })
@@ -40,7 +40,7 @@ test('The hero belongs to All and leaves room for filtered results', async ({ pa
   await expect(hero).toBeHidden()
   await page.locator('.masthead .brand').tap()
   await expect(hero).toBeVisible()
-  await page.getByRole('searchbox').fill('notion')
+  await (await openSearch(page)).fill('notion')
   await expect(hero).toBeHidden()
   await page.locator('.clear').tap()
   await expect(hero).toBeVisible()

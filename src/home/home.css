@@ -271,6 +271,9 @@ svg {
   height: 1rem;
   stroke-width: 2.2;
 }
+/* Only a phone opens the field from the header button, so both controls wait there. */
+.search .dismiss,
+.tools .find { display: none; }
 .search:focus-within {
   background: white;
   box-shadow: 0 0 0 1.5px var(--accent), 0 3px 10px #2934470a;
@@ -1200,29 +1203,54 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 @container frame (min-width:68rem) { .methods { grid-template-columns:repeat(5,minmax(0,1fr)); gap:1.5rem } }
 
-/* Phones with the tab bar: one thin row of name and search. Saved, Orders and
-   Bag sit in the tabs, so the first product starts near the top of the screen.
+/* Phones with the tab bar: one thin row with the name, search and Saved. Orders
+   and Bag sit in the tabs, so the first product starts near the top of the screen.
    These rules come last so they win over the width breakpoints above. */
 @media (max-width: 767px) and (min-height: 431px) {
   :root { scroll-padding-block-start: calc(64px + env(safe-area-inset-top, 0px)); }
   .masthead {
-    grid-template-areas: 'brand search';
+    grid-template-areas: 'brand actions';
     grid-template-columns: auto minmax(0, 1fr);
     gap: .5rem;
     padding-block: .3rem;
   }
+  /* Content pages keep a search form of their own under the header row. */
+  .page-sky .masthead { grid-template-areas: 'brand actions' 'search search'; }
   .masthead .brand {
     width: min(5.5rem, 25cqw);
     min-height: 44px;
     justify-content: center;
   }
   .masthead .byline { display: none; }
-  .masthead .tools { display: none; }
+  .masthead .tools { display: flex; justify-self: end; }
+  .masthead .tools > * { width: 44px; min-height: 44px; }
+  .masthead .tools > button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: inherit;
+  }
+  .masthead .tools .bag { display: none; }
   .masthead .search { min-height: 44px; padding-inline: .7rem .1rem; gap: .35rem; }
   .masthead .search > svg { width: 1.15rem; height: 1.15rem; }
   .masthead .search button { width: 44px; min-height: 44px; }
   .masthead .search .clear::before { width: 1.4rem; height: 1.4rem; }
   .masthead .search .clear svg { width: .95rem; height: .95rem; }
+  /* With JS the field waits behind the search button and then opens over the
+     header row, so the list below it never moves. */
+  .js .store .search,
+  .js .store .search > svg,
+  .js .store .search .dismiss { display: none; }
+  .js .store .tools .find { display: inline-flex; }
+  .js .store.searching .search {
+    display: flex;
+    grid-area: 1 / 1 / 2 / -1;
+    position: relative;
+    z-index: 1;
+  }
+  .js .store.searching .search .dismiss { display: grid; place-items: center; }
+  .js .store.searching .search .dismiss svg { width: 1.2rem; height: 1.2rem; }
+  .js .store.searching :is(.brand, .tools) { visibility: hidden; }
   main { padding-block-start: .5rem; }
   .heading { margin-bottom: .5rem; }
   .heading h1 { font-size: 1.15rem; }

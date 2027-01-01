@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { addAllOffers, audit, bagControl, phone, savedControl, serveBuild } from './app'
+import { addAllOffers, audit, bagControl, openSearch, phone, savedControl, serveBuild } from './app'
 import { catalog, categories } from '../src/catalog'
 import { subscriptions, topicsFor } from '../src/home/selection'
 
@@ -180,11 +180,12 @@ test('Artwork, reading order and pricing fit phone, wide and enlarged layouts', 
     if (width <= 430) {
       const first = page.locator('.offer').first()
       const beforeSearch = await first.boundingBox()
-      // The field is always in the header, so focusing it must not move the list.
-      await page.getByRole('searchbox').tap()
-      await expect(page.getByRole('searchbox')).toBeFocused()
+      // The field opens over the header row, so opening it must not move the list.
+      const field = await openSearch(page)
+      await expect(field).toBeFocused()
       expect(await first.boundingBox(), width + 'px search layout').toEqual(beforeSearch)
-      await page.getByRole('searchbox').press('Escape')
+      await field.press('Escape')
+      await expect(page.locator('.search input')).toBeHidden()
     }
   }
   await page.setViewportSize(phone)
@@ -199,13 +200,14 @@ test('Phone navigation, saved items and the local bag', async ({page}) => {
     await expect(offers).toHaveCount(subscriptions.filter(x => topic === 'All' || topicsFor(x).some(t => t === topic)).length)
     await expect(page.locator('.topics [aria-current=true]')).toHaveText(topic)
   }
-  await page.getByRole('searchbox').tap()
-  await expect(page.locator('.search input')).toBeFocused()
-  await page.locator('.search input').fill('spotify')
+  const field = await openSearch(page)
+  await expect(field).toBeFocused()
+  await field.fill('spotify')
   await expect(offers).toHaveCount(1)
   await offers.locator('.favorite').tap()
   await offers.locator('.add').tap()
-  await page.getByRole('searchbox').press('Escape')
+  // Leaving search clears the query and gives the header back.
+  await page.locator('.search .dismiss').tap()
   await savedControl(page).tap()
   await expect(offers).toHaveCount(1)
   await bagControl(page).tap()
@@ -271,7 +273,7 @@ test('View bag returns to the same mobile query and category when browsing resum
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
   await page.locator('[data-topic=Code]').tap()
-  await page.getByRole('searchbox').fill('chatgpt')
+  await (await openSearch(page)).fill('chatgpt')
   await page.locator('[data-offer=chatgpt-plus] .product-open').tap()
   await page.locator('.sheet-add').tap()
   await page.getByRole('button', { name: 'View bag', exact: true }).tap()
@@ -366,14 +368,16 @@ test('The phone tabs and search stay in reach and return to the browsing positio
   for (const width of [320, 360, 390, 430]) {
     await page.setViewportSize({ width, height: 844 })
     const tabs = page.locator('.tabs a')
-    await expect(tabs).toHaveCount(4)
+    await expect(tabs).toHaveCount(3)
     for (const tab of await tabs.all()) {
       const box = (await tab.boundingBox())!
       expect(box.width).toBeGreaterThanOrEqual(48)
       expect(box.height).toBeGreaterThanOrEqual(48)
     }
-    // The header keeps only the name and the search on a phone.
-    await expect(page.locator('.masthead .tools')).toBeHidden()
+    // The header carries search and Saved on a phone. Bag stays in the tabs.
+    await expect(page.locator('.masthead .tools .find')).toBeVisible()
+    await expect(page.locator('.masthead .tools .saved')).toBeVisible()
+    await expect(page.locator('.masthead .tools .bag')).toBeHidden()
     // Tap at the user's viewport coordinate. Locator auto-scroll can move
     // the document before the fixed button receives its first pointer event.
     const bag = (await bagControl(page).boundingBox())!
@@ -389,8 +393,7 @@ test('The phone tabs and search stay in reach and return to the browsing positio
     await page.locator('.masthead .brand').tap()
     expect(await page.evaluate(() => scrollY)).toBe(0)
     const initial = (await page.locator('.offer').first().boundingBox())!.y
-    const field = page.getByRole('searchbox')
-    await field.tap()
+    const field = await openSearch(page)
     await expect(field).toBeFocused()
     expect((await page.locator('.offer').first().boundingBox())!.y).toBe(initial)
     await field.fill('not-a-product')
@@ -399,7 +402,7 @@ test('The phone tabs and search stay in reach and return to the browsing positio
     await expect(field).toBeFocused()
     await expect(page.locator('.offer:visible')).toHaveCount(17)
     await field.press('Escape')
-    await expect(field).not.toBeFocused()
+    await expect(page.locator('.search input')).toBeHidden()
   }
   await savedControl(page).tap()
   await expect(page.locator('.empty h2')).toHaveText('Nothing saved yet')
@@ -424,7 +427,7 @@ test('The first product, its price, search and Bag start in view at every workin
         priceBottom: Math.round(price.bottom),
         floor: Math.round(tabs.height ? tabs.top : innerHeight),
         sticky: getComputedStyle(document.querySelector('.sky')!).position === 'sticky',
-        search: box('.search input').width > 0,
+        search: box('.search input').width > 0 || box('.tools .find').width > 0,
       }
     })
     const name = width + 'x' + height
@@ -435,7 +438,7 @@ test('The first product, its price, search and Bag start in view at every workin
     await page.evaluate(() => scrollTo(0, 900))
     expect.soft((await page.locator('.sky').boundingBox())!.y, name).toBe(0)
     await expect.soft(bagControl(page), name).toBeInViewport()
-    await expect.soft(page.getByRole('searchbox'), name).toBeInViewport()
+    await expect.soft(page.locator('.search input:visible, .tools .find:visible').first(), name).toBeInViewport()
     await page.evaluate(() => scrollTo(0, 0))
   }
 })
@@ -492,7 +495,7 @@ test('Sorting is explicit and reversible with touch and keyboard', async ({ page
 test('Search, categories and native Back leave the correct products in view', async ({ page }) => {
   await page.goto('/home/')
   await page.locator('[data-topic="AI tools"]').tap()
-  const field = page.getByRole('searchbox')
+  const field = await openSearch(page)
   await field.fill('claude')
   await expect(page.locator('.offer:visible')).toHaveCount(2)
   await page.locator('.offer:visible .product-open').first().tap()
@@ -506,7 +509,7 @@ test('Search, categories and native Back leave the correct products in view', as
   await page.setViewportSize(phone)
   await expect(field).toHaveValue('claude')
   await page.locator('[data-topic=Work]').tap()
-  await expect(field).toHaveValue('')
+  await expect(page.locator('.search input')).toHaveValue('')
   await expect(page.locator('.topics [aria-current]')).toHaveText('Work')
   await expect(page.locator('.offer:visible')).toHaveCount(subscriptions.filter(i => topicsFor(i).includes('Work')).length)
 })

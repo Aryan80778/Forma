@@ -200,7 +200,7 @@ footer { padding-block: 2.2rem max(2rem, env(safe-area-inset-bottom)); }
     height: var(--tabs);
     padding-bottom: env(safe-area-inset-bottom, 0px);
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     background: white;
     box-shadow: 0 -1px #2e184817;
   }

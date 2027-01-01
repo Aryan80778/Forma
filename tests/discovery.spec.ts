@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { bagControl, phone, savedControl, serveBuild, audit } from './app'
+import { bagControl, openSearch, phone, savedControl, serveBuild, audit } from './app'
 
 serveBuild()
 test.use({ viewport:phone, hasTouch:true, isMobile:true, actionTimeout:25000 })
@@ -7,7 +7,7 @@ test.setTimeout(140000)
 
 test('Search ignores punctuation, suggests a correction and can expand scope',async({page})=>{
   await page.goto('/')
-  const input = page.getByRole('searchbox')
+  const input = await openSearch(page)
   const results = page.locator('.offer:visible .product-open')
   await input.fill('  chat- gPt ')
   await expect(results).toHaveText(['ChatGPT Plus','ChatGPT Go','ChatGPT Pro'])
@@ -17,10 +17,10 @@ test('Search ignores punctuation, suggests a correction and can expand scope',as
   await expect(results).toHaveText(['GitHub Copilot'])
   await input.fill('coding')
   await expect(results).toContainText(['Cursor Pro','GitHub Copilot'])
-  // The field stays in the header, so a category tap is what clears a query.
+  // A category tap clears the query and closes the field, so it opens again.
   await page.locator('[data-topic="Code"]').tap()
-  await expect(input).toHaveValue('')
-  await input.fill('Spotify')
+  await expect(page.locator('.search input')).toHaveValue('')
+  await (await openSearch(page)).fill('Spotify')
   await expect(page.locator('.empty h2')).toHaveText('No matches in Code')
   await page.getByText('Search all subscriptions').tap()
   await expect(input).toHaveValue('Spotify')
@@ -114,7 +114,7 @@ test('A long offer name and three-digit amount fit the card at phone and desktop
 
 test('Out-of-stock search preserves the item detail but never offers Buy now', async({page})=>{
   await page.goto('/')
-  const input = page.getByRole('searchbox')
+  const input = await openSearch(page)
   await input.fill('गाना')
   await expect(page.locator('.offer:visible')).toHaveCount(0)
   await input.fill('Replit')
