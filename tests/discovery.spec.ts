@@ -28,7 +28,7 @@ test('Search ignores punctuation, suggests a correction and can expand scope',as
   await expect(input).toHaveValue('Spotify')
   await expect(results).toHaveText(['Spotify Premium'])
   await page.goBack()
-  await expect(page.locator('[aria-current]')).toHaveText('Code')
+  await expect(page.locator('.topics [aria-current]')).toHaveText('Code')
 })
 
 test('Sort and Saved restore the current list, order and scroll position on Back',async({page})=>{

@@ -29,7 +29,7 @@ test('Both home links open the same catalog with working categories', async ({ p
     await expect(page.getByRole('button', { name: 'Forma by Satyam, home' })).toBeVisible()
     await expect(page.locator('header .byline')).toHaveText('by Satyam')
     await expect(page.locator('footer .byline')).toHaveText('by Satyam')
-    await expect(page.locator('footer .note')).toHaveText('USDT prices cover the full period shown.')
+    await expect(page.locator('footer .note')).toHaveText('AI and software subscriptions, paid in USDT.')
     await expect(page.locator('body')).not.toContainText(/\b(?:sample|demo)\b/i)
     await expect(page.locator('dialog')).toHaveCount(1)
     await expect(page.locator('dialog')).not.toBeVisible()
@@ -79,6 +79,8 @@ test('Artwork, reading order and pricing fit phone, wide and enlarged layouts', 
   page,
 }) => {
   await page.goto('/home/')
+  // These limits describe the list itself. site.spec.ts covers the hero above it.
+  await page.addStyleTag({ content: '.hero, .utility { display: none }' })
   const count = await page.evaluate(async () => {
     await document.fonts.ready
     await Promise.all(
@@ -464,6 +466,6 @@ test('Search, categories and native Back leave the correct products in view', as
   await expect(field).toHaveValue('claude')
   await page.locator('[data-topic=Work]').tap()
   await expect(field).toBeHidden()
-  await expect(page.locator('[aria-current]')).toHaveText('Work')
+  await expect(page.locator('.topics [aria-current]')).toHaveText('Work')
   await expect(page.locator('.offer:visible')).toHaveCount(subscriptions.filter(i => topicsFor(i).includes('Work')).length)
 })

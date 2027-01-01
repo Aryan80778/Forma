@@ -21,7 +21,7 @@ test('Repeated add keeps one item, tick opens bag and browser Back restores cate
   await expect(page.locator('#product-sheet')).toBeHidden()
   await expect(page.locator('#bag-screen')).toBeVisible()
   await page.goBack()
-  await expect(page.locator('[aria-current]')).toHaveText('Code')
+  await expect(page.locator('.topics [aria-current]')).toHaveText('Code')
   await expect(page.locator('.sort')).toContainText('Price ↑')
   await expect(page.locator('#bag-screen')).toBeHidden()
 })

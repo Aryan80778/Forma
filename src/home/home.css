@@ -7,8 +7,22 @@
     format('woff2');
 }
 
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('../../node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2')
+    format('woff2');
+}
+
 :root {
   color-scheme: light;
+  --display: 'Bricolage Grotesque', 'DM Sans', system-ui, sans-serif;
+  --night: #1d132c;
+  --night-line: #ffffff24;
+  --haze: #cbbfde;
+  --lilac: #c6afff;
   --ink: #211f2a;
   --secondary: #625f6c;
   --line: #e9e7f0;
@@ -97,19 +111,20 @@ svg {
 
 /* On a phone, the search box takes over the toolbar in place. */
 .store-header {
-  background: white;
-  box-shadow: inset 0 -1px var(--line);
+  background: var(--night);
+  box-shadow: inset 0 -1px var(--night-line);
 }
 .sky {
   padding-top: env(safe-area-inset-top, 0px);
-  background: white;
+  background: var(--night);
+  color: white;
 }
 .masthead .brand { min-height: 48px; border-radius: 10px; }
 /* Keep the tools in thumb reach without fixing the larger category row. */
 @media (max-width: 575px) and (min-height: 560px) {
   :root { scroll-padding-block-start: calc(86px + env(safe-area-inset-top, 0px)); }
   .sky { position: sticky; top: 0; z-index: 4; }
-  .sky.raised { box-shadow: 0 1px 0 #21222b12, 0 3px 9px #1d202708; }
+  .sky.raised { box-shadow: 0 1px 0 var(--night-line), 0 6px 18px #1d113033; }
 }
 .masthead {
   display: grid;
@@ -122,6 +137,7 @@ svg {
 /* The f in the wordmark doubles as the standalone mark. */
 .brand {
   grid-area: brand;
+  text-decoration: none;
   width: min(100%, 7.875rem);
   display: flex;
   flex-direction: column;
@@ -138,7 +154,7 @@ svg {
   margin-right: .065rem;
   font-size: .8125rem;
   letter-spacing: .005em;
-  color: #56515f;
+  color: var(--haze);
   font-weight: 510;
 }
 .byline strong { font-weight: 680; }
@@ -152,15 +168,16 @@ svg {
   grid-area: actions;
   gap: .12rem;
 }
-.tools button,
+.tools > *,
 .search button {
   position: relative;
   width: 3rem;
   min-height: 3rem;
   border-radius: 3rem;
 }
-.tools button { isolation: isolate; }
-.tools button::before {
+.tools > * { isolation: isolate; }
+.tools > a { display: inline-flex; align-items: center; justify-content: center; color: inherit; text-decoration: none; }
+.tools > *::before {
   content: '';
   position: absolute;
   z-index: -1;
@@ -184,18 +201,13 @@ svg {
   margin-left: .4rem;
   font-weight: 640;
   letter-spacing: -.016em;
-  color: white;
+  color: var(--night);
 }
 .tools .bag::before {
-  background: var(--action);
-  box-shadow: var(--action-shadow);
+  background: white;
   inset: .1875rem 0;
 }
 .tools .bag svg { width: 1.32rem; height: 1.32rem; }
-.tools .bag[aria-pressed=true]::before {
-  background: #461984;
-  box-shadow: inset 0 0 0 1.5px #361569;
-}
 /* The quantity never moves the icon or the bag's touch target. */
 .bag b {
   position: absolute;
@@ -206,7 +218,7 @@ svg {
   border-radius: 1rem;
   background: var(--rose);
   color: white;
-  box-shadow: 0 0 0 2px white;
+  box-shadow: 0 0 0 2px var(--night);
   line-height: 1.21rem;
   font-size: .75rem;
   font-weight: 730;
@@ -265,7 +277,7 @@ svg {
   .masthead .brand { width: min(100%, 7.9rem, 35cqw); gap: 3px; }
   .masthead .byline { font-size: clamp(12px, .8125rem, 15px); }
   .tools { gap: 2px; }
-  .tools button, .search button {
+  .tools > *, .search button {
     width: 48px;
     min-height: 48px;
   }
@@ -279,7 +291,7 @@ svg {
     padding: 0;
     font-size: clamp(16px, 1rem, 18px);
   }
-  .tools button::before { inset: 4px; }
+  .tools > *::before { inset: 4px; }
   .tools .bag::before { inset: 3px 0; }
   .bag b {
     font-size: 12px;
@@ -313,7 +325,7 @@ svg {
   letter-spacing: -.017em;
   padding-block: .1rem .8rem;
   gap: .16rem;
-  color: #494751;
+  color: var(--haze);
 }
 .topics button img {
   width: clamp(2.3rem, 10.85vw, 2.95rem);
@@ -322,7 +334,7 @@ svg {
 }
 .topics [aria-current] {
   font-weight: 735;
-  color: var(--accent);
+  color: white;
 }
 /* A single line travels along the rail. Wrapped categories have a local line. */
 .marker {
@@ -336,7 +348,7 @@ svg {
   width: 1.625rem;
   height: .1875rem;
   border-radius: 1rem;
-  background: var(--accent);
+  background: var(--lilac);
   margin: auto;
 }
 .marker::before { content: ''; display: block; }
@@ -348,9 +360,10 @@ main {
 h1,
 .guide h2 {
   font-size: 1.47rem;
-  letter-spacing: -.04em;
+  font-family: var(--display);
+  letter-spacing: -.035em;
   line-height: 1.18;
-  font-weight: 720;
+  font-weight: 700;
   color: var(--ink);
 }
 .heading {
@@ -725,9 +738,7 @@ h1,
 
 /* A quick key for the supported delivery methods, then the merchant signature. */
 .guide {
-  margin-top: 1.78rem;
-  padding-block-start: 1.6rem;
-  border-top: 1px solid var(--line);
+  margin-top: 2.2rem;
 }
 .guide h2 {
   font-size: 1.37rem;
@@ -767,8 +778,8 @@ h1,
 }
 footer {
   padding-block: 1.56rem max(1.8rem, env(safe-area-inset-bottom));
-  border-top: 1px solid var(--line);
-  background: white;
+  background: var(--night);
+  color: white;
 }
 .foot {
   display: flex;
@@ -778,9 +789,9 @@ footer {
 .foot .brand { width: 6.5rem; }
 .foot .byline { font-size: .783rem; }
 .note {
-  font-size: 0.86rem;
-  color: var(--secondary);
-  line-height: 1.48;
+  font-size: 0.875rem;
+  color: var(--haze);
+  line-height: 1.5;
   letter-spacing: -0.008em;
 }
 
@@ -998,8 +1009,8 @@ footer {
   .masthead { grid-template-columns: minmax(8rem, 1fr) minmax(16rem, 42%) minmax(13.3rem, 1fr); }
   .tools .saved span { display: inline; }
   .tools { gap: .3rem; }
-  .tools button::before { inset: .125rem 0; }
-  .tools button {
+  .tools > *::before { inset: .125rem 0; }
+  .tools > * {
     width: auto;
     font-size: .94rem;
     font-weight: 620;
@@ -1007,7 +1018,7 @@ footer {
     letter-spacing: -.013em;
     padding-inline: 1rem;
   }
-  .tools .saved::before { box-shadow: inset 0 0 0 1px var(--line); }
+  .tools .saved::before { box-shadow: inset 0 0 0 1px #ffffff40; }
   .tools .bag::before { inset: .125rem 0; }
   .tools .bag { min-width: 5.93rem; }
   .tools svg { width: 1.29rem; height: 1.29rem; }
@@ -1027,7 +1038,7 @@ footer {
     padding-block: 1.78rem 2.67rem;
   }
   h1 {
-    font-size: 1.83rem;
+    font-size: 2rem;
   }
   .heading {
     margin-bottom: 1.18rem;
@@ -1036,11 +1047,10 @@ footer {
     font-size: 1rem;
   }
   .guide {
-    margin-top: 2.42rem;
-    padding-block-start: 2rem;
+    margin-top: 3rem;
   }
   .guide h2 {
-    font-size: 1.55rem;
+    font-size: 2rem;
   }
   .methods {
     gap: 2.15rem;
@@ -1050,15 +1060,7 @@ footer {
     font-size: 1rem;
     margin-top: 0.26rem;
   }
-  .foot {
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: center;
-  }
   .foot .brand { width: 7.25rem; }
-  .note {
-    text-align: right;
-  }
 }
 @container frame (min-width:64rem) {
   .wrap {
@@ -1070,7 +1072,7 @@ footer {
   }
   .masthead .brand { width: 9.05rem; }
   .masthead .byline { font-size: .875rem; }
-  .tools button, .tools .bag { font-size: 1rem; padding-inline: 1.27rem; }
+  .tools > *, .tools .bag { font-size: 1rem; padding-inline: 1.27rem; }
   .tools svg { width: 1.4rem; height: 1.4rem; }
   .tools .bag svg { width: 1.48rem; height: 1.48rem; }
   .search { min-height: 3.16rem; }
@@ -1086,7 +1088,8 @@ footer {
   }
   .methods dt img {
     position: absolute;
-    transform: translateY(-50%);
+    top: 0;
+    transform: none;
   }
   .methods dt {
     font-size: 1.125rem;
@@ -1149,7 +1152,9 @@ footer {
 [hidden] { display: none !important; }
 button { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.tools button:focus-visible, .search button:focus-visible { outline-offset: -4px; }
+.tools > *:focus-visible, .search button:focus-visible { outline-offset: -4px; }
+:is(.sky, .topics) button:focus-visible { outline-color: var(--lilac); }
+.sky .search button:focus-visible { outline-color: var(--accent); }
 .inlay { position:absolute; inset:0; pointer-events:none; }
 .favorite[aria-pressed=true] svg { fill: var(--rose); color: var(--rose); }
 .add:focus-visible { outline-offset: -3px; }
@@ -1219,8 +1224,8 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 @media (hover:hover) and (pointer:fine) {
   .tools :is(.saved, .find):not([aria-pressed=true]):hover { color: var(--accent); }
   .tools :is(.saved, .find):not([aria-pressed=true]):hover::before { background: var(--tint); }
-  .tools .bag:hover::before { filter: brightness(1.09); }
-  .bag-back:hover { color: var(--accent); }
+  .tools .bag:hover::before { background: var(--lilac); }
+  .bag-back:hover { color: var(--lilac); }
   .favorite:hover svg { color: var(--rose); }
   .add:not([aria-pressed=true]):hover::before { background: var(--action); }
   .add[aria-pressed=true]:not([data-remove]):hover::before,
@@ -1228,16 +1233,17 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   .add[data-remove]:hover,
   .sheet-add[data-remove]:hover { color: var(--accent); }
   .topics button:hover img { transform: translateY(-2px); }
+  .topics button:hover { color: white; }
   .sort:hover::before { border-color: #85888f78; }
   #sort-options [aria-pressed=false]:hover { background: #f6f6f7; }
   .empty button:hover { filter: brightness(1.1); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .marker { transition: transform 225ms cubic-bezier(.2,.7,.25,1); }
-  .tools svg, .tools button::before, .tools button span, .topics button img {
+  .tools svg, .tools > *::before, .tools > * span, .topics button img {
     transition: transform 160ms ease-out, color 160ms;
   }
-  .tools button:active svg, .tools button:active span, .tools button:active::before,
+  .tools > *:active svg, .tools > *:active span, .tools > *:active::before,
   .topics button:active img { transform: scale(.93); }
   .add::before, .add svg, .add span { transition: transform 110ms ease-out, background-color 140ms; }
   .add:active::before, .add:active svg, .add:active span { transform: scale(.94); }
@@ -1264,7 +1270,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 @media (forced-colors: active) {
   .marker::before, .topics [aria-current]::after { border-bottom: 3px solid Highlight; }
   .topics [aria-current], #sort-options [aria-pressed=true] { text-decoration: underline; }
-  .add::before, .sheet-add, .tools button::before { border: 1px solid ButtonText; }
+  .add::before, .sheet-add, .tools > *::before { border: 1px solid ButtonText; }
 }
 
 @container frame (min-width:68rem) { .methods { grid-template-columns:repeat(5,minmax(0,1fr)); gap:1.5rem } }

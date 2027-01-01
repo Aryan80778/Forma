@@ -1,5 +1,5 @@
 /* The catalog stays mounted while the bag is open, including its search and sort. */
-.shopping > :is(.sky,.store-header,main,footer) { display:none }
+.shopping > :is(.utility,.sky,.store-header,.hero,main,footer,.tabs) { display:none }
 #bag-screen {
   min-height:100vh; min-height:100dvh;
   display:flex; flex-direction:column;
@@ -7,24 +7,23 @@
   --edge:0 0 0 1px #3017480e,0 3px 9px #36195105,0 8px 22px #45246804;
 }
 .bag-nav {
-  background:white;
+  background:var(--night); color:white;
   padding-top:env(safe-area-inset-top);
-  box-shadow:0 1px var(--line);
   position:sticky; top:0; z-index:2;
 }
 .bag-nav .wrap { min-height:4.65rem; padding-block:.55rem; display:flex; align-items:center; gap:.6rem }
 .bag-back, .line-remove, .panel-head button {
   width:48px; min-height:48px; flex:none; border-radius:50%; color:#494352;
 }
-.bag-back { margin-left:-4px; background:radial-gradient(circle closest-side, var(--paper) 83%,transparent 85%) }
+.bag-back { margin-left:-4px; color:white; background:radial-gradient(circle closest-side, #ffffff21 83%,transparent 85%) }
 .bag-back svg { width:1.35rem }
-#bag-title { display:flex; align-items:center; gap:.55rem; font-size:1.42rem; outline:none }
+#bag-title { color:white; display:flex; align-items:center; gap:.55rem; font-size:1.42rem; outline:none }
 #bag-title span {
   display:grid; place-items:center; border-radius:1.3rem; background:var(--tint);
   color:var(--accent); font-size:.92rem; font-weight:720; letter-spacing:0;
   min-width:1.65rem; min-height:1.65rem; padding-inline:.38rem;
 }
-.bag-help { margin-left:auto; min-height:48px; min-width:48px; color:var(--accent); font-weight:640; gap:.35rem }
+.bag-help { margin-left:auto; min-height:48px; min-width:48px; color:var(--lilac); font-weight:640; gap:.35rem }
 .bag-help svg { width:1.17rem }
 .bag-layout { display:flex; flex-direction:column; flex:1; gap:1.65rem; padding-top:1.3rem }
 .bag-content { flex:1; min-width:0; display:flex; flex-direction:column; align-items:stretch }
@@ -95,6 +94,7 @@
 .panel-content small { flex-basis:100%; color:var(--secondary); font-size:.88rem }
 .panel-done { width:100%; margin-top:1.25rem }
 #bag-screen :is(button,summary):focus-visible { outline:3px solid var(--accent); outline-offset:2px }
+#bag-screen .bag-nav button:focus-visible { outline-color:var(--lilac) }
 #bag-screen :is(button,summary) { scroll-margin-block:6rem 8rem }
 @container frame (width < 23rem) {
   .line-details { gap:.68rem }

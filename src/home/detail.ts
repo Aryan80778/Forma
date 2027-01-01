@@ -280,8 +280,16 @@ const title = document.querySelector('h1')!
 const amount = (card: HTMLElement) => Number(card.querySelector('strong')!.textContent)
 const nameOf = (card: HTMLElement) => card.querySelector('h2')!.textContent!
 const topicsOf = (card: HTMLElement) => card.dataset.topics!.split('|')
+const hero = document.querySelector<HTMLElement>('.hero')!
 let topic = 'All'
 let sortIndex = 0
+
+// Below the hero, the list starts under the sticky phone header.
+function listTop() {
+  if (hero.hidden) return 0
+  const cover = getComputedStyle(header).position === 'sticky' ? header.offsetHeight : 0
+  return Math.max(0, ordering.parentElement!.getBoundingClientRect().top + scrollY - cover - 16)
+}
 
 // Use the original catalog sequence to break ties and restore All exactly.
 function arrange() {
@@ -329,7 +337,7 @@ function showEmpty(query:string) {
   const outside = scoped && cards.some(card => matchesSearch(card,query,false))
   const correction = suggest(query)
   const title = !query ? 'Nothing saved yet' : scoped ? 'No matches in ' + topic : 'No matches'
-  const hint = !query ? 'Tap the heart on a subscription to compare it here.'
+  const hint = !query ? 'Tap the heart on a subscription to keep it here.'
     : outside ? 'There are matching subscriptions outside this list.'
     : correction ? 'Did you mean ' + correction + '?' : 'Try a product name like ChatGPT or a category like Design.'
   empty.querySelector('h2')!.textContent = title
@@ -414,7 +422,8 @@ function refresh() {
   else announcement.textContent = count + (count === 1 ? ' subscription' : ' subscriptions') +
     (topic === 'All' ? '' : ' in ' + topic)
   ordering.hidden = count < 2
-  document.querySelector<HTMLElement>('.guide')!.hidden = !!list || !!query
+  document.querySelector<HTMLElement>('.after-list')!.hidden = !!list || !!query
+  hero.hidden = topic !== 'All' || !!query
 }
 
 function select(value: string, position = 0, query = '') {
@@ -450,7 +459,8 @@ function restoreList() {
   setOrder(pendingSort ?? view.sort)
   const sorted = pendingSort !== undefined
   pendingSort = undefined
-  select(view.topic, sorted ? 0 : view.scroll, view.query)
+  select(view.topic, view.scroll, view.query)
+  if (sorted) window.scrollTo(0, listTop())
   if (view.searching) expandSearch()
   if (view.layer === 'sort') showOptions()
   else if (wasSorting) sort.focus({preventScroll:true})
@@ -540,6 +550,32 @@ home.addEventListener('click', () => select('All'))
 savedButton.addEventListener('click', () => openList('Saved'))
 bagButton.addEventListener('click', () => { remember(); basket.navigate('#bag') })
 
+
+// Links to a view work in place here. From other pages they arrive as ?show= or ?q=.
+function visit(view: string) {
+  if (view === 'orders') {
+    remember()
+    return orders.open()
+  }
+  if (view === 'bag') return bagButton.click()
+  if (view === 'search') return find.offsetWidth ? find.click() : search.focus()
+  if (view === 'saved') {
+    if (topic === 'Saved') window.scrollTo(0, 0)
+    else openList('Saved')
+    return
+  }
+  const match = Array.from(categories).find(btn => btn.dataset.topic!.toLowerCase() === view)
+  select(match?.dataset.topic ?? 'All')
+  remember()
+}
+const plainClick = (event: MouseEvent) => !event.button && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
+for (const link of document.querySelectorAll<HTMLAnchorElement>('a[data-show]')) {
+  link.addEventListener('click', event => {
+    if (!plainClick(event)) return
+    event.preventDefault()
+    visit(link.dataset.show!)
+  })
+}
 
 // Keep a mobile query visible across product visits and orientation changes.
 function expandSearch() {
@@ -638,6 +674,15 @@ document.addEventListener('pointerdown', e => {
 refresh()
 
 history.scrollRestoration = 'manual'
+const request = new URLSearchParams(location.search)
+const requestedView = request.get('show')
+const requestedQuery = request.get('q')?.trim()
+// Consume the request once, so Back and reload return to the list itself.
+if (requestedView || requestedQuery) {
+  request.delete('show')
+  request.delete('q')
+  history.replaceState(history.state, '', location.pathname + (request.size ? '?' + request : '') + location.hash)
+}
 if (!location.hash && history.state?.list) restoreList()
 if (location.hash === '#bag' || location.hash.startsWith('#bag/')) {
   if (history.state?.forma !== location.hash) {
@@ -656,3 +701,8 @@ if (openedFromLink && history.state?.forma !== initialHash) {
 } else {
   syncRoute()
 }
+
+if (requestedQuery) {
+  select('All', 0, requestedQuery)
+  remember()
+} else if (requestedView) visit(requestedView)
