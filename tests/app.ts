@@ -18,6 +18,9 @@ export const serveBuild = () =>
     })
   })
 export const phone = { width: 390, height: 844 }
+// The header carries Saved and Bag on wide screens; the tab bar carries them on phones.
+export const bagControl = (page: Page) => page.locator('.bag:visible, .tab-bag:visible').first()
+export const savedControl = (page: Page) => page.locator('.saved:visible, .tabs [data-show=saved]:visible').first()
 export const audit = async (page: Page) => {
   const { violations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])

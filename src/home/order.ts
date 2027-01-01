@@ -2,6 +2,8 @@ import {fromTemplate,product,text} from './bag.ts'
 import {networks,type Network} from './payment.ts'
 import {art,productLine,money,node,total,type Line} from './purchase.ts'
 import {deliveryDetails} from './orderAccess.ts'
+import {slide} from './motion.ts'
+import {arrived,push} from './route.ts'
 import type {Delivery} from './offers.ts'
 import './order.css'
 
@@ -34,6 +36,8 @@ const readyInstructions: Record<Delivery,string> = {
   'Email & password':'View the login details for your new account.',
 }
 const storage='forma.v17.orders'
+// The confirmation animation belongs to the moment an order is first confirmed.
+const celebrated=new Set<string>()
 const delayMs=45000
 const preparing=(order:Order)=>order.status==='preparing'||order.status==='partial'
 const instant=(l:Line)=>l.item.timing==='Instant'
@@ -138,6 +142,7 @@ function historyPage(orders:Order[],open:(ref:string)=>void,shop:()=>void,persis
   document.title='My orders · Forma by Satyam'
   document.documentElement.classList.add('viewing-history')
   dialog.showModal()
+  slide(get('.history-layout'), !arrived())
   return {draw,pause:()=>window.clearTimeout(refresh),close(){
     window.clearTimeout(refresh)
     dialog.close()
@@ -181,7 +186,7 @@ export function setupOrders(cards:HTMLElement[]) {
     if(!view) list?.draw()
   }
   function go(route:Route) {
-    history.pushState({...history.state,orders:route},'',location.href)
+    push({...history.state,orders:route},location.href)
     sync()
   }
   function confirm(lines:Line[],network:Network,ref:string) {
@@ -267,6 +272,7 @@ function orderPage(order:Order,go:(r:Route)=>void,save:(order:Order)=>void,shop:
   // In the frontend fixture, delayed items also become available without a refresh.
   let timer:number|undefined
   function draw(announce=false){
+    if(announce) dialog.removeAttribute('data-celebrate')
     window.clearTimeout(timer)
     if(preparing(order)) {
       const delay=Math.max(0,Math.min(delayMs,order.updated+delayMs-Date.now()))
@@ -434,10 +440,19 @@ function orderPage(order:Order,go:(r:Route)=>void,save:(order:Order)=>void,shop:
   document.body.append(dialog)
   document.documentElement.classList.add('viewing-order')
   dialog.showModal()
+  // The one celebration on the site. It plays when an order is first confirmed
+  // and never again for that order, so a re-entry from history stays still.
+  let party:number|undefined
+  if (!celebrated.has(order.ref) && ['preparing','partial','ready'].includes(order.status)) {
+    celebrated.add(order.ref)
+    dialog.setAttribute('data-celebrate','')
+    party=window.setTimeout(()=>dialog.removeAttribute('data-celebrate'),1600)
+  } else slide(get('.order-layout'), !arrived())
   return {render,close(){
     cancelCheck()
     window.clearTimeout(timer)
     window.clearTimeout(restore)
+    window.clearTimeout(party)
     dismiss()
     dialog.close()
     dialog.remove()

@@ -5,13 +5,13 @@ import type { Delivery, StoreOffer } from '../home/offers.ts'
 
 const offer = (id: string) => subscriptions.find(item => item.id === id)!
 
-export function Art({ className, eager = false }: { className: string; eager?: boolean }) {
+export function Art({ className, eager = false, sizes = '(min-width: 768px) 60vw, 100vw' }: { className: string; eager?: boolean; sizes?: string }) {
   return (
     <img
       className={className}
       src="/home/signature/hero.webp"
       srcSet="/home/signature/hero-small.webp 832w, /home/signature/hero.webp 1248w"
-      sizes="(min-width: 768px) 60vw, 100vw"
+      sizes={sizes}
       alt=""
       width="1248"
       height="832"
@@ -21,13 +21,14 @@ export function Art({ className, eager = false }: { className: string; eager?: b
   )
 }
 
+// One thin band of brand and one promise. The store's products start right below it.
 export function Hero() {
   return (
     <section className="hero" aria-labelledby="hero-title">
-      <Art className="hero-art" eager />
+      <Art className="hero-art" eager sizes="(min-width: 768px) 30vw, 44vw" />
       <div className="wrap">
-        <h2 id="hero-title"><span>Apps you love.</span> <span>The price you see.</span></h2>
-        <p>AI and software subscriptions. Pay once in USDT.</p>
+        <h2 id="hero-title">Apps you love. The price you see.</h2>
+        <p>Pay once in USDT.</p>
       </div>
     </section>
   )

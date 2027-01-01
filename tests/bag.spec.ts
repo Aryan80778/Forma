@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { addAllOffers, audit, phone, serveBuild } from './app'
+import { addAllOffers, audit, bagControl, phone, serveBuild } from './app'
 serveBuild()
 test.use({ viewport: phone, hasTouch:true, isMobile:true })
 
@@ -10,7 +10,7 @@ test('Repeated add keeps one item, tick opens bag and browser Back restores cate
   await page.getByText('Price low to high').tap()
   const add = page.locator('[data-offer=chatgpt-plus] .add')
   await add.evaluate(btn => { btn.click(); btn.click() })
-  await expect(page.locator('.bag')).toHaveAccessibleName('Bag, 1 item')
+  await expect(bagControl(page)).toHaveAccessibleName('Bag, 1 item')
   await page.waitForTimeout(350)
   await add.tap()
   await expect(page.locator('.bag-line')).toHaveCount(1)
@@ -30,7 +30,7 @@ test('Reopen, help, review and persistent offer IDs only', async ({page}) => {
   await page.goto('/')
   await page.locator('[data-offer=figma-pro] .add').tap()
   await page.locator('[data-offer=chatgpt-plus] .add').tap()
-  await page.locator('.bag').tap()
+  await bagControl(page).tap()
   await page.reload()
   await expect(page.locator('.subtotal')).toContainText('34.80 USDT')
   await expect(page.locator('[data-item=figma-pro] .line-access')).toHaveText('Team invite · Within 1 hour')
@@ -55,11 +55,11 @@ test('Reopen, help, review and persistent offer IDs only', async ({page}) => {
 
 test('Accessible bag with keyboard controls', async ({page}) => {
   await page.goto('/')
-  await page.locator('.bag').click()
+  await bagControl(page).click()
   await audit(page)
   await page.locator('.browse-again').click()
   await page.locator('.offer .add').first().click()
-  await page.locator('.bag').click()
+  await bagControl(page).click()
   await audit(page)
   await page.locator('.bag-next').click()
   await audit(page)
@@ -69,7 +69,7 @@ test('Bag works without storage and with a full catalog',async({page})=>{
   await page.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw Error('unavailable')}}))
   await page.goto('/')
   await addAllOffers(page)
-  await page.locator('.bag').click()
+  await bagControl(page).click()
   await expect(page.locator('.bag-line')).toHaveCount(16)
   await page.locator('.line-remove').last().tap()
   await page.locator('.bag-removed button').tap()
@@ -84,7 +84,7 @@ test('Quantity is limited per offer, persisted and restored after Undo', async (
   await page.goto('/')
   await page.locator('[data-offer=chatgpt-plus] .add').tap()
   await page.locator('[data-offer=figma-pro] .add').tap()
-  await page.locator('.bag').tap()
+  await bagControl(page).tap()
   await expect(page.locator('[data-item=chatgpt-plus] .quantity')).toHaveCount(0)
   await expect(page.locator('.decrease')).toBeDisabled()
   const more = page.locator('.increase')
@@ -124,7 +124,7 @@ test('Buy now reviews one offer and keeps the bag separate', async ({page}) => {
   await expect(dialog).toHaveCount(0)
   await expect(buy).toBeFocused()
   await page.locator('.sheet-close').tap()
-  await page.locator('.bag').tap()
+  await bagControl(page).tap()
   await expect(page.locator('.bag-line')).toHaveCount(1)
   await expect(page.locator('.subtotal')).toContainText('19.90 USDT')
 })

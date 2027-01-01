@@ -30,9 +30,8 @@ export function PageHeader() {
       <div className="wrap masthead">
         <Wordmark as="link" />
         <div className="tools">
-          <a className="find" href="/?show=search" aria-label="Search"><Icon name="search" /></a>
           <a className="saved" href="/?show=saved" aria-label="Saved subscriptions"><Icon name="heart" /><span>Saved</span></a>
-          <a className="bag" href="/#bag" aria-label="Bag"><Icon name="tote" /><span>Bag</span><b hidden /></a>
+          <a className="bag" href="/#bag" aria-label="Bag"><Icon name="tote" /><span>Bag</span><b data-bag-count hidden /></a>
         </div>
         <form className="search" role="search" action="/" method="get">
           <Icon name="search" />
@@ -43,25 +42,31 @@ export function PageHeader() {
   )
 }
 
+// The phone's four destinations. Help stays in the footer and inside checkout.
 export function TabBar({ page }: { page: PageName }) {
-  const tabs: [string, IconName, string, string?][] = [
-    ['Shop', 'store', '/', 'home'],
-    ['Orders', 'receipt', '/?show=orders'],
-    ['Help', 'help', '/help/', 'help'],
+  const tabs: [label: string, icon: IconName, view: string, name?: string][] = [
+    ['Shop', 'store', 'all', 'home'],
+    ['Saved', 'heart', 'saved'],
+    ['Orders', 'receipt', 'orders'],
   ]
   return (
     <nav className="tabs" aria-label="Main">
-      {tabs.map(([label, icon, href, name]) => (
+      {tabs.map(([label, icon, view, name]) => (
         <a
           key={label}
-          href={href}
+          href={view === 'all' ? '/' : '/?show=' + view}
+          data-show={view}
           aria-current={name === page ? 'page' : undefined}
-          data-show={label === 'Orders' ? 'orders' : label === 'Shop' ? 'all' : undefined}
         >
           <Icon name={icon} />
           <span>{label}</span>
         </a>
       ))}
+      <a className="tab-bag" href="/?show=bag" data-show="bag" aria-label="Bag">
+        <Icon name="tote" />
+        <span>Bag</span>
+        <b data-bag-count hidden />
+      </a>
     </nav>
   )
 }

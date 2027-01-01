@@ -1,5 +1,8 @@
 /* Everything around the product cards. Card styles live in home.css and stay untouched. */
 .utility { display: none; }
+/* The hero is one thin band: a line of brand and one promise, with the artwork
+   kept to the right so nothing ever sits behind the words. Its notched edge is
+   the same stub cut the checkout receipt uses. */
 .hero {
   position: relative;
   isolation: isolate;
@@ -7,15 +10,25 @@
   background: var(--night);
   color: white;
 }
-.hero .wrap { padding-block: 1.15rem 1.5rem; }
+.hero .wrap { padding-block: .5rem; }
 .hero-art {
   position: absolute;
   z-index: -1;
-  top: 1.5rem;
+  top: 50%;
   right: 0;
-  width: 19rem;
+  translate: 0 -50%;
+  width: min(6.5rem, 26cqw);
   height: auto;
-  mask-image: linear-gradient(100deg, transparent 8%, #000 55%);
+  object-position: 74% 46%;
+  mask-image: linear-gradient(100deg, transparent 4%, #000 58%);
+}
+.hero::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 5px;
+  background: radial-gradient(circle at 5px 5px, var(--paper) 3.4px, transparent 3.8px) 0 0 / 14px 5px repeat-x;
+  pointer-events: none;
 }
 .hero h2, .section h2, .intro h1, .help-group h2 {
   font-family: var(--display);
@@ -24,15 +37,12 @@
   line-height: 1.08;
   text-wrap: balance;
 }
-.hero h2 { font-size: clamp(1.75rem, 8.6cqw, 2.7rem); line-height: 1.03; }
-.hero h2 span { display: block; }
-.hero p {
-  margin-top: .6rem;
-  max-width: 11.5rem;
-  color: var(--haze);
-  font-size: 1rem;
-  line-height: 1.4;
+.hero h2 {
+  font-size: max(.86rem, min(.98rem, 3.9vw));
+  line-height: 1.18;
+  max-width: calc(100% - 6.5rem);
 }
+.hero p { display: none; }
 .section { margin-top: 3.2rem; }
 .section h2, .guide h2 { font-size: 1.7rem; }
 .section-head { display: grid; gap: .5rem; justify-items: start; }
@@ -182,7 +192,7 @@ footer { padding-block: 2.2rem max(2rem, env(safe-area-inset-bottom)); }
 
 .tabs { display: none; }
 @media (max-width: 767px) and (min-height: 431px) {
-  :root { --tabs: calc(58px + env(safe-area-inset-bottom, 0px)); scroll-padding-block-end: var(--tabs); }
+  :root { --tabs: calc(56px + env(safe-area-inset-bottom, 0px)); scroll-padding-block-end: var(--tabs); }
   .tabs {
     position: fixed;
     z-index: 3;
@@ -190,16 +200,18 @@ footer { padding-block: 2.2rem max(2rem, env(safe-area-inset-bottom)); }
     height: var(--tabs);
     padding-bottom: env(safe-area-inset-bottom, 0px);
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     background: white;
     box-shadow: 0 -1px #2e184817;
   }
   .tabs a {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 3px;
+    min-height: 48px;
     color: var(--secondary);
     font-size: clamp(12px, .8125rem, 15px);
     font-weight: 620;
@@ -209,6 +221,24 @@ footer { padding-block: 2.2rem max(2rem, env(safe-area-inset-bottom)); }
   }
   .tabs svg { width: 23px; height: 23px; }
   .tabs [aria-current] { color: var(--accent); font-weight: 720; }
+  /* The bag count sits on the icon, so the label below it never moves. */
+  .tabs .tab-bag b {
+    position: absolute;
+    top: 3px;
+    left: 50%;
+    margin-left: 5px;
+    min-width: 1.19rem;
+    padding-inline: .2rem;
+    border-radius: 1rem;
+    background: var(--rose);
+    color: white;
+    box-shadow: 0 0 0 2px white;
+    font-size: .75rem;
+    font-weight: 730;
+    line-height: 1.19rem;
+    letter-spacing: normal;
+    text-align: center;
+  }
   footer { padding-bottom: calc(1.6rem + var(--tabs)); }
 }
 
@@ -221,15 +251,15 @@ footer { padding-block: 2.2rem max(2rem, env(safe-area-inset-bottom)); }
 .tabs a:focus-visible { outline-offset: -4px; border-radius: 1rem; }
 
 @container frame (min-width: 48rem) {
-  .hero .wrap { padding-block: clamp(2.4rem, 5.5cqw, 4.6rem); }
+  .hero .wrap { padding-block: clamp(1rem, 2.2cqw, 1.45rem); }
   .hero-art {
     top: 50%;
-    width: min(66%, 62rem);
-    transform: translateY(-54%);
+    width: min(24rem, 34%);
+    object-position: 74% 44%;
     mask-image: radial-gradient(circle at 0 92%, transparent 6%, #000 42%);
   }
-  .hero h2 { font-size: clamp(2.5rem, 4.9cqw, 4.1rem); line-height: 1; }
-  .hero p { margin-top: 1rem; max-width: none; font-size: 1.15rem; }
+  .hero h2 { font-size: clamp(1.65rem, 2.9cqw, 2.25rem); line-height: 1.02; max-width: 62%; }
+  .hero p { display: block; margin-top: .35rem; max-width: none; font-size: 1rem; line-height: 1.35; color: var(--haze); }
 
   .section { margin-top: 5.5rem; }
   .section h2, .guide h2 { font-size: 2.4rem; }
@@ -279,9 +309,9 @@ footer { padding-block: 2.2rem max(2rem, env(safe-area-inset-bottom)); }
   .utility [aria-current] { color: white; font-weight: 680; }
 }
 @media (orientation: landscape) and (max-height: 31rem) {
-  .hero .wrap { padding-block: .9rem 1.1rem; }
-  .hero h2 { font-size: 1.8rem; }
-  .hero p { margin-top: .4rem; font-size: 1rem; }
+  .hero .wrap { padding-block: .4rem; }
+  .hero h2 { font-size: 1rem; }
+  .hero p { display: none; }
 }
 @media (hover: hover) and (pointer: fine) {
   :is(.utility, .foot-links) a:hover { color: white; }

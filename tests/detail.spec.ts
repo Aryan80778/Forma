@@ -150,8 +150,8 @@ test('Short phones, larger fonts, tablets and desktops keep the price and facts 
   await ready(page, '/home/#product/perplexity-pro')
   await expect(dialog(page)).toBeVisible()
   for (const [width, height] of [
-    [320, 568], [360, 640], [360, 720], [390, 844], [412, 915], [430, 932],
-    [568, 320], [640, 360], [844, 390], [768, 1024], [1024, 768], [1440, 960],
+    [320, 568], [351, 482], [360, 640], [360, 720], [390, 664], [390, 844], [412, 915], [430, 932],
+    [568, 320], [640, 360], [844, 390], [768, 1024], [1024, 768], [1280, 800], [1440, 960],
   ]) {
     await page.setViewportSize({ width, height })
     const issues = await page.evaluate(() => {
@@ -177,9 +177,14 @@ test('Short phones, larger fonts, tablets and desktops keep the price and facts 
         const price = box('.sheet-total .price')
         const add = box('.sheet-add')
         if (price.right > add.left && price.bottom > add.top) note('price overlaps bag')
-        if (size === 100 && (innerHeight >= 600 || innerWidth >= 640)) {
-          if (find('.sheet-body').scrollHeight > find('.sheet-body').clientHeight + 1) note('normal details clipped')
-          if (add.bottom > innerHeight) note('invisible total')
+        if (size === 100) {
+          if (innerHeight >= 600 && find('.sheet-body').scrollHeight > find('.sheet-body').clientHeight + 1) note('normal details clipped')
+          // The total and both buttons stay on screen at every size, and the
+          // text scrolls behind them rather than hiding under them.
+          if (box('.sheet-total').bottom > innerHeight + 1) note('invisible total')
+          if (add.bottom > innerHeight + 1) note('add to bag out of view')
+          const buy = find('.sheet-buy')
+          if (buy.offsetWidth && box('.sheet-buy').bottom > innerHeight + 1) note('buy now out of view')
         }
       }
       root.style.removeProperty('font-size')
@@ -190,7 +195,7 @@ test('Short phones, larger fonts, tablets and desktops keep the price and facts 
   await audit(page)
 })
 
-test('Claude Max keeps one opaque, still cover throughout opening and closing', async ({ page }) => {
+test('Claude Max artwork travels from its card into the sheet and back again', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await ready(page)
   const card = product(page, 'claude-max')
@@ -200,29 +205,35 @@ test('Claude Max keeps one opaque, still cover throughout opening and closing', 
   const observed = await page.evaluate(async () => {
     const sheet = document.querySelector<HTMLDialogElement>('dialog')!
     const stage = sheet.querySelector<HTMLElement>('.stage')!
+    const origin = document.querySelector<HTMLElement>('[data-offer="claude-max"]')!
+    const from = origin.querySelector('.picture')!.getBoundingClientRect()
     const sources: string[] = []
     const changes = new MutationObserver(() => {
       sources.push(...Array.from(stage.querySelectorAll('img'), img => img.getAttribute('src')!))
     })
     changes.observe(stage, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] })
-    document.querySelector<HTMLButtonElement>('[data-offer="claude-max"] .product-open')!.click()
+    origin.querySelector<HTMLButtonElement>('.product-open')!.click()
+    const ghost = document.querySelector<HTMLElement>('.art-flight')
+    const start = ghost ? ghost.getBoundingClientRect() : null
+    // The sheet's own artwork never animates: the same picture travels outside it.
     const artMoves = stage.getAnimations({ subtree: true }).length
-    function surfaceOpacity() {
-      return sheet.getAnimations().filter(a => a instanceof CSSAnimation && a.animationName.startsWith('sheet-'))
-        .flatMap(a => (a.effect as KeyframeEffect).getKeyframes().map(k => Number(k.opacity ?? 1)))
-    }
-    const enter = surfaceOpacity()
     await Promise.allSettled(document.getAnimations().map(a => a.finished))
-    await stage.querySelector('img')!.decode()
+    await new Promise(done => setTimeout(done, 60))
+    const settled = !!document.querySelector('.art-flight')
+    const keycap = getComputedStyle(stage.querySelector<HTMLElement>('.keycap')!).visibility
     const closed = new Promise<void>(done => sheet.addEventListener('close', () => done(), { once: true }))
     sheet.querySelector<HTMLButtonElement>('.sheet-close')!.click()
-    const exit = surfaceOpacity()
+    const back = !!document.querySelector('.art-flight')
     await closed
     changes.disconnect()
-    return { sources, artMoves, opacity: [...enter, ...exit] }
+    return { sources, artMoves, start, from, settled, keycap, back }
   })
   expect(observed.sources).toEqual([source, '/home/enamel/max.svg'])
   expect(observed.artMoves).toBe(0)
-  expect(observed.opacity.length).toBeGreaterThanOrEqual(4)
-  expect(new Set(observed.opacity)).toEqual(new Set([1]))
+  expect(observed.start).not.toBeNull()
+  expect(Math.round(observed.start!.left)).toBe(Math.round(observed.from.left))
+  expect(Math.round(observed.start!.top)).toBe(Math.round(observed.from.top))
+  expect(observed.settled).toBe(false)
+  expect(observed.keycap).toBe('visible')
+  expect(observed.back).toBe(true)
 })

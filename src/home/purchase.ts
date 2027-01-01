@@ -1,6 +1,8 @@
 import { fromTemplate, product, stepper, text, type selection } from './bag.ts'
 import type { Delivery } from './offers.ts'
 import type { ProductDetail } from './selection.ts'
+import { roll, slide } from './motion.ts'
+import { arrived, push } from './route.ts'
 import './purchase.css'
 import {paymentView,type Network} from './payment.ts'
 
@@ -65,7 +67,7 @@ export function setupPurchase(bag: ReturnType<typeof selection>, finish:Finish) 
     go({origin:location.hash,ref:'FM-'+crypto.randomUUID().replaceAll('-','').slice(0,8).toUpperCase()})
   }
   function go(route: Route) {
-    history.pushState({...history.state, purchase:route}, '', location.href)
+    push({...history.state, purchase:route}, location.href)
     sync()
   }
   function sync() {
@@ -92,7 +94,7 @@ export function setupPurchase(bag: ReturnType<typeof selection>, finish:Finish) 
         return true
       }
       view = purchaseView(items, draft, go, (lines,network,ref,direct)=>{
-        view?.close()
+        view?.close(false)
         view=undefined
         draft=undefined
         finish(lines,network,ref,direct)
@@ -126,7 +128,7 @@ function purchaseView(lines: Line[], draft: Draft, go: (r:Route)=>void, finish:F
     leaving = true
     history.back()
   }
-  function close() {
+  function close(reveal = true) {
     payment?.close()
     helpPanel?.close()
     helpPanel?.remove()
@@ -135,6 +137,13 @@ function purchaseView(lines: Line[], draft: Draft, go: (r:Route)=>void, finish:F
     document.documentElement.classList.remove('purchasing')
     document.title = previousTitle
     origin?.focus({preventScroll:true})
+    // Coming back from a deeper screen brings the one underneath in from the other side.
+    if (reveal && arrived()) {
+      const under = draft.origin.startsWith('#bag')
+        ? document.querySelector<HTMLElement>('.bag-layout')
+        : document.querySelector<HTMLElement>('#product-sheet .sheet-body')
+      slide(under, false)
+    }
   }
   function renderOrder() {
     const edit=get<HTMLButtonElement>('.edit-bag')
@@ -142,11 +151,8 @@ function purchaseView(lines: Line[], draft: Draft, go: (r:Route)=>void, finish:F
     edit.onclick=leave
     const single=lines.length===1
     list.classList.toggle('only-offer',single)
-    // A long receipt can extend past the first screen. Keep its one total with the action.
-    if(lines.length>2) {
-      get('.perforation').remove()
-      get('.purchase-summary').prepend(get('.purchase-total'))
-    }
+    // The one total sits with the action, so both stay in view on every screen.
+    get('.purchase-summary').prepend(get('.purchase-total'))
     for (const line of lines) {
       const {item,count} = line
       const detail = node('div','review-line')
@@ -182,7 +188,10 @@ function purchaseView(lines: Line[], draft: Draft, go: (r:Route)=>void, finish:F
   }
 
   function renderTotal() {
-    get('.purchase-total strong').replaceChildren(money(total(lines)))
+    const host = get('.purchase-total strong')
+    const value = host.querySelector<HTMLElement>('.purchase-money b')
+    if (value) roll(value, (total(lines) / 100).toFixed(2))
+    else host.replaceChildren(money(total(lines)))
     get('.delivery-place p').textContent=deliveryCopy(lines)
     const units = lines.reduce((sum,line)=>sum+line.count,0)
     get('.unit-count').textContent = units + (units === 1 ? ' item' : ' items')
@@ -231,6 +240,8 @@ function purchaseView(lines: Line[], draft: Draft, go: (r:Route)=>void, finish:F
     if(payment) {
       payment.close()
       payment=undefined
+      // Arriving back from payment brings this screen in from the other side.
+      slide(get('.purchase-layout'), !arrived())
       next.focus({preventScroll:true})
     }
     if (!route.help && helpPanel) {
@@ -249,6 +260,7 @@ function purchaseView(lines: Line[], draft: Draft, go: (r:Route)=>void, finish:F
   document.body.append(dialog)
   document.documentElement.classList.add('purchasing')
   dialog.showModal()
+  slide(get('.purchase-layout'), !arrived())
   title.focus({preventScroll:true})
   dialog.oncancel = e=>{ e.preventDefault(); leave() }
   back.onclick = leave

@@ -1,5 +1,7 @@
 import { fromTemplate, text } from './bag.ts'
 import { money, node, total, type Line } from './purchase.ts'
+import { slide } from './motion.ts'
+import { arrived } from './route.ts'
 import './payment.css'
 
 export const networks = {TRC20:'TRON', BEP20:'BNB Smart Chain'} as const
@@ -18,6 +20,7 @@ export function paymentView(lines:Line[], network:Network, select:(value:Network
   const info=get('#payment-info')
   const radios=Array.from(dialog.querySelectorAll<HTMLInputElement>('input'))
   let timer:number|undefined
+  let receipt:number|undefined
   let helpDialog:HTMLDialogElement|undefined
   get('.payment-total strong').append(money(amount))
   get('.pay-breakdown summary span').textContent=units+(units===1?' item':' items')
@@ -41,7 +44,14 @@ export function paymentView(lines:Line[], network:Network, select:(value:Network
     fieldset.disabled=true
     get<HTMLButtonElement>('.bag-help').disabled=true
     info.textContent='Simulating confirmation…'
-    timer=window.setTimeout(confirm,850)
+    timer=window.setTimeout(()=>{
+      // The button becomes its own receipt, then the order opens. Taps stay ignored.
+      button.removeAttribute('aria-busy')
+      button.setAttribute('data-paid','true')
+      button.textContent='Paid'
+      info.textContent='Payment confirmed.'
+      receipt=window.setTimeout(confirm,380)
+    },700)
   }
   get('.bag-back').setAttribute('aria-label','Back to checkout')
   get('.bag-back').onclick=back
@@ -50,6 +60,7 @@ export function paymentView(lines:Line[], network:Network, select:(value:Network
   document.title='Payment · Forma by Satyam'
   document.body.append(dialog)
   dialog.showModal()
+  slide(get('.pay-layout'), !arrived())
   get('h1').focus({preventScroll:true})
   function toggleHelp(open:boolean) {
     if(!open) {
@@ -81,6 +92,7 @@ export function paymentView(lines:Line[], network:Network, select:(value:Network
   }
   return {toggleHelp,close(){
     window.clearTimeout(timer)
+    window.clearTimeout(receipt)
     toggleHelp(false)
     dialog.close()
     dialog.remove()

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { addAllOffers, audit, phone, serveBuild } from './app'
+import { addAllOffers, audit, bagControl, phone, savedControl, serveBuild } from './app'
 import { catalog, categories } from '../src/catalog'
 import { subscriptions, topicsFor } from '../src/home/selection'
 
@@ -27,7 +27,7 @@ test('Both home links open the same catalog with working categories', async ({ p
     expect(new Set(icons).size).toBe(categories.length)
     await expect(page).toHaveTitle(/Forma by Satyam/)
     await expect(page.getByRole('button', { name: 'Forma by Satyam, home' })).toBeVisible()
-    await expect(page.locator('header .byline')).toHaveText('by Satyam')
+    await expect(page.locator('header .brand')).toBeVisible()
     await expect(page.locator('footer .byline')).toHaveText('by Satyam')
     await expect(page.locator('footer .note')).toHaveText('AI and software subscriptions, paid in USDT.')
     await expect(page.locator('body')).not.toContainText(/\b(?:sample|demo)\b/i)
@@ -103,9 +103,11 @@ test('Artwork, reading order and pricing fit phone, wide and enlarged layouts', 
   expect(count).toBe(17)
   for (const [width, height] of [
     [320, 720],
+    [351, 482],
     [360, 720],
     [360, 800],
     [386, 895],
+    [390, 664],
     [390, 844],
     [412, 915],
     [430, 932],
@@ -116,6 +118,7 @@ test('Artwork, reading order and pricing fit phone, wide and enlarged layouts', 
     [932, 430],
     [768, 1024],
     [1024, 768],
+    [1280, 800],
     [1440, 960],
   ]) {
     await page.setViewportSize({ width, height })
@@ -128,7 +131,8 @@ test('Artwork, reading order and pricing fit phone, wide and enlarged layouts', 
         root.style.fontSize = size + '%'
         const add = (message: string) => issues.push(size + '% ' + message)
         if (root.scrollWidth > innerWidth) add('page overflow')
-        if (q('.masthead .brand').right > q('.tools').left) add('brand and tools overlap')
+        const tools = q('.tools')
+        if (tools.width && q('.masthead .brand').right > tools.left) add('brand and tools overlap')
         const heading = q('h1')
         const sort = q('.sort')
         if (heading.right > sort.left && heading.bottom > sort.top) add('title and sort overlap')
@@ -138,8 +142,11 @@ test('Artwork, reading order and pricing fit phone, wide and enlarged layouts', 
           const firstRow = cards.filter((el) => el.getBoundingClientRect().top === first.top)
           const wide = innerWidth >= 768 || (innerHeight <= 496 && innerWidth >= 640)
           if (firstRow.length !== (wide ? 4 : 2)) add('unexpected columns')
-          if (cards[3].getBoundingClientRect().bottom > innerHeight) add('first four offers clipped')
+          // Two whole rows only fit once the screen is tall enough for them.
+          if (innerHeight >= 600 && cards[3].getBoundingClientRect().bottom > innerHeight) add('first four offers clipped')
           if (first.top > 260 && innerWidth <= 430) add('phone header too tall')
+          const tabs = q('.tabs')
+          if (tabs.height && first.bottom > tabs.top) add('first row hidden behind the tabs')
           if (
             innerHeight >= 915 &&
             innerWidth <= 430 &&
@@ -173,10 +180,11 @@ test('Artwork, reading order and pricing fit phone, wide and enlarged layouts', 
     if (width <= 430) {
       const first = page.locator('.offer').first()
       const beforeSearch = await first.boundingBox()
-      await page.getByRole('button', { name: 'Search', exact: true }).tap()
+      // The field is always in the header, so focusing it must not move the list.
+      await page.getByRole('searchbox').tap()
       await expect(page.getByRole('searchbox')).toBeFocused()
       expect(await first.boundingBox(), width + 'px search layout').toEqual(beforeSearch)
-      await page.getByRole('button', { name: 'Close search' }).tap()
+      await page.getByRole('searchbox').press('Escape')
     }
   }
   await page.setViewportSize(phone)
@@ -189,18 +197,18 @@ test('Phone navigation, saved items and the local bag', async ({page}) => {
   for (const topic of [...categories.slice(1), 'All']) {
     await page.locator('[data-topic="' + topic + '"]').tap()
     await expect(offers).toHaveCount(subscriptions.filter(x => topic === 'All' || topicsFor(x).some(t => t === topic)).length)
-    await expect(page.locator('[aria-current=true]')).toHaveText(topic)
+    await expect(page.locator('.topics [aria-current=true]')).toHaveText(topic)
   }
-  await page.locator('.find').tap()
+  await page.getByRole('searchbox').tap()
   await expect(page.locator('.search input')).toBeFocused()
   await page.locator('.search input').fill('spotify')
   await expect(offers).toHaveCount(1)
   await offers.locator('.favorite').tap()
   await offers.locator('.add').tap()
-  await page.getByRole('button', { name: 'Close search' }).tap()
-  await page.locator('.saved').tap()
+  await page.getByRole('searchbox').press('Escape')
+  await savedControl(page).tap()
   await expect(offers).toHaveCount(1)
-  await page.locator('.bag').tap()
+  await bagControl(page).tap()
   await expect(page.locator('.subtotal')).toContainText('24.90 USDT')
   await page.locator('.line-details').tap()
   await expect(page.locator('.sheet-add')).toHaveText('Back to bag')
@@ -256,14 +264,13 @@ test('A shared subscription has one price, one saved state and one bag entry acr
   expect((await names.allTextContents()).slice(0, 2)).toEqual(['Notion Plus', 'Dropbox Plus'])
   await choose('All')
   await expect(names).toHaveText(order)
-  await expect(page.locator('.bag')).toHaveAccessibleName('Bag, 1 item')
+  await expect(bagControl(page)).toHaveAccessibleName('Bag, 1 item')
 })
 
 test('View bag returns to the same mobile query and category when browsing resumes', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
   await page.locator('[data-topic=Code]').tap()
-  await page.locator('.find').tap()
   await page.getByRole('searchbox').fill('chatgpt')
   await page.locator('[data-offer=chatgpt-plus] .product-open').tap()
   await page.locator('.sheet-add').tap()
@@ -271,7 +278,7 @@ test('View bag returns to the same mobile query and category when browsing resum
   await expect(page.locator('.subtotal')).toContainText('19.90 USDT')
   await page.getByRole('button', { name: 'Back to browsing' }).tap()
   await expect(page.getByRole('searchbox')).toHaveValue('chatgpt')
-  await expect(page.locator('[aria-current=true]')).toHaveText('Code')
+  await expect(page.locator('.topics [aria-current=true]')).toHaveText('Code')
   await expect(page.locator('.offer:visible .product-open')).toHaveText(['ChatGPT Plus', 'ChatGPT Pro'])
 })
 
@@ -279,7 +286,7 @@ test('Bag rows keep titles and complete prices clear of removal at small and lar
   await page.goto('/')
   await page.evaluate(()=>document.fonts.ready)
   await addAllOffers(page)
-  await page.locator('.bag').tap()
+  await bagControl(page).tap()
   await expect(page.locator('.bag-line:visible')).toHaveCount(16)
   for (const width of [320, 360, 390, 430, 550, 768, 1440]) {
     await page.setViewportSize({ width, height: 844 })
@@ -313,7 +320,7 @@ test('Add, confirmation and removal preserve the price, total and focus', async 
   await page.goto('/home/')
   const first = page.locator('[data-offer="chatgpt-plus"]')
   const second = page.locator('[data-offer="claude-pro"]')
-  const bag = page.locator('.bag')
+  const bag = bagControl(page)
   const add = first.locator('.add')
   const sheetAdd = page.locator('.sheet-add')
   const price = page.locator('.sheet-total .price')
@@ -323,6 +330,8 @@ test('Add, confirmation and removal preserve the price, total and focus', async 
     await expect(add.locator('.tick')).toHaveCSS('opacity', '1')
     await expect(add.locator('.plus')).toHaveCSS('opacity', '0')
     await expect(bag).toHaveAccessibleName('Bag, 1 item')
+    // The count follows the artwork's copy, so it lands a moment after the tap.
+    await expect(bag.locator('b')).toHaveText('1')
     await second.locator('.product-open').tap()
     await expect(price).toHaveText('18.50 USDT')
     await expect(page.locator('.price-label')).toBeVisible()
@@ -351,21 +360,23 @@ test('Add, confirmation and removal preserve the price, total and focus', async 
   }
 })
 
-test('Compact tools stay reachable and return to the browsing position', async ({ page }) => {
+test('The phone tabs and search stay in reach and return to the browsing position', async ({ page }) => {
   await page.goto('/home/')
   await page.evaluate(() => document.fonts.ready)
   for (const width of [320, 360, 390, 430]) {
     await page.setViewportSize({ width, height: 844 })
-    const tools = page.locator('.tools button')
-    await expect(tools).toHaveCount(3)
-    for (const button of await tools.all()) {
-      const box = (await button.boundingBox())!
+    const tabs = page.locator('.tabs a')
+    await expect(tabs).toHaveCount(4)
+    for (const tab of await tabs.all()) {
+      const box = (await tab.boundingBox())!
       expect(box.width).toBeGreaterThanOrEqual(48)
       expect(box.height).toBeGreaterThanOrEqual(48)
     }
+    // The header keeps only the name and the search on a phone.
+    await expect(page.locator('.masthead .tools')).toBeHidden()
     // Tap at the user's viewport coordinate. Locator auto-scroll can move
-    // the document before the sticky button receives its first pointer event.
-    const bag = (await page.locator('.bag').boundingBox())!
+    // the document before the fixed button receives its first pointer event.
+    const bag = (await bagControl(page).boundingBox())!
     const touchBag = () => page.touchscreen.tap(bag.x + bag.width / 2, bag.y + bag.height / 2)
     await page.evaluate(() => scrollTo(0, 640))
     expect((await page.locator('.sky').boundingBox())!.y).toBe(0)
@@ -378,8 +389,8 @@ test('Compact tools stay reachable and return to the browsing position', async (
     await page.locator('.masthead .brand').tap()
     expect(await page.evaluate(() => scrollY)).toBe(0)
     const initial = (await page.locator('.offer').first().boundingBox())!.y
-    await page.locator('.find').tap()
     const field = page.getByRole('searchbox')
+    await field.tap()
     await expect(field).toBeFocused()
     expect((await page.locator('.offer').first().boundingBox())!.y).toBe(initial)
     await field.fill('not-a-product')
@@ -388,15 +399,45 @@ test('Compact tools stay reachable and return to the browsing position', async (
     await expect(field).toBeFocused()
     await expect(page.locator('.offer:visible')).toHaveCount(17)
     await field.press('Escape')
-    await expect(page.locator('.find')).toBeFocused()
-    await expect(field).toBeHidden()
+    await expect(field).not.toBeFocused()
   }
-  await page.locator('.saved').tap()
+  await savedControl(page).tap()
   await expect(page.locator('.empty h2')).toHaveText('Nothing saved yet')
   await audit(page)
   await page.getByRole('button', { name: 'Browse subscriptions' }).tap()
   await expect(page.locator('h1:visible')).toHaveText('Subscriptions')
   await expect(page.locator('.offer:visible')).toHaveCount(17)
+})
+
+test('The first product, its price, search and Bag start in view at every working size', async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate(() => document.fonts.ready)
+  for (const [width, height] of [[351, 482], [390, 664], [390, 844], [1280, 800]] as const) {
+    await page.setViewportSize({ width, height })
+    const state = await page.evaluate(() => {
+      const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect()
+      const card = box('.offer')
+      const price = box('.offer .cost')
+      const tabs = box('.tabs')
+      return {
+        cardTop: Math.round(card.top),
+        priceBottom: Math.round(price.bottom),
+        floor: Math.round(tabs.height ? tabs.top : innerHeight),
+        sticky: getComputedStyle(document.querySelector('.sky')!).position === 'sticky',
+        search: box('.search input').width > 0,
+      }
+    })
+    const name = width + 'x' + height
+    expect.soft(state.cardTop, name).toBeLessThanOrEqual(width >= 768 ? 520 : 240)
+    expect.soft(state.priceBottom, name).toBeLessThanOrEqual(state.floor)
+    expect.soft(state.sticky, name).toBe(true)
+    expect.soft(state.search, name).toBe(true)
+    await page.evaluate(() => scrollTo(0, 900))
+    expect.soft((await page.locator('.sky').boundingBox())!.y, name).toBe(0)
+    await expect.soft(bagControl(page), name).toBeInViewport()
+    await expect.soft(page.getByRole('searchbox'), name).toBeInViewport()
+    await page.evaluate(() => scrollTo(0, 0))
+  }
 })
 
 test('Sorting is explicit and reversible with touch and keyboard', async ({ page }) => {
@@ -426,7 +467,8 @@ test('Sorting is explicit and reversible with touch and keyboard', async ({ page
   await expect(sort).toBeFocused()
   await expect(menu).toBeHidden()
   await page.setViewportSize({width: 1366, height: 768})
-  await expect(page.locator('.find')).toBeHidden()
+  await expect(page.locator('.tabs')).toBeHidden()
+  await expect(page.locator('.masthead .tools')).toBeVisible()
   await expect(page.getByRole('searchbox')).toBeVisible()
   await sort.click()
   await audit(page)
@@ -450,7 +492,6 @@ test('Sorting is explicit and reversible with touch and keyboard', async ({ page
 test('Search, categories and native Back leave the correct products in view', async ({ page }) => {
   await page.goto('/home/')
   await page.locator('[data-topic="AI tools"]').tap()
-  await page.locator('.find').tap()
   const field = page.getByRole('searchbox')
   await field.fill('claude')
   await expect(page.locator('.offer:visible')).toHaveCount(2)
@@ -465,7 +506,7 @@ test('Search, categories and native Back leave the correct products in view', as
   await page.setViewportSize(phone)
   await expect(field).toHaveValue('claude')
   await page.locator('[data-topic=Work]').tap()
-  await expect(field).toBeHidden()
+  await expect(field).toHaveValue('')
   await expect(page.locator('.topics [aria-current]')).toHaveText('Work')
   await expect(page.locator('.offer:visible')).toHaveCount(subscriptions.filter(i => topicsFor(i).includes('Work')).length)
 })

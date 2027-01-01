@@ -105,7 +105,7 @@
 
 }
 @container frame (width < 20rem) {
-  .bag-summary { grid-template-columns:1fr; position:static }
+  .bag-summary { grid-template-columns:1fr; padding-inline:.9rem }
   .subtotal { display:flex; justify-content:space-between; flex-wrap:wrap }
   .line-art { display:none }
   .bag-nav .wrap { flex-wrap:wrap; gap:.3rem }
@@ -139,7 +139,6 @@
   .bag-more { margin-block:.7rem 1.6rem }
 }
 @media (max-height:530px) {
-  .bag-nav,.bag-summary { position:static }
   .bag-empty { padding-block:1rem }
   .bag-empty img { width:6rem }
 }
@@ -150,7 +149,7 @@
   .bag-more:hover,.bag-help:hover { text-decoration:underline }
 }
 @media (prefers-reduced-motion:no-preference) {
-  #bag-screen:not([hidden]) .bag-layout,.bag-removed { animation:arrive .16s ease-out }
+  .bag-removed { animation:arrive .16s ease-out }
   .bag-panel[open] { animation:arrive .19s ease-out }
   #bag-screen button { transition:background-color .14s,opacity .12s }
   #bag-screen button:active { opacity:.76 }

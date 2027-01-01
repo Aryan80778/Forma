@@ -14,22 +14,7 @@ function Masthead() {
       <header className="sky">
         <div className="wrap masthead">
           <Wordmark as="button" />
-          <div className="tools">
-            <button className="find" aria-label="Search" aria-controls="app-search" aria-expanded="false">
-              <Icon name="search" />
-            </button>
-            <button className="saved" aria-label="Saved subscriptions">
-              <Icon name="heart" />
-              <span>Saved</span>
-            </button>
-            <button className="bag" aria-label="Bag">
-              <Icon name="tote" />
-              <span>Bag</span>
-              <b hidden />
-            </button>
-          </div>
-          <div className="search" role="search" id="app-search">
-            <button className="search-back" aria-label="Close search"><Icon name="back" /></button>
+          <div className="search" role="search">
             <Icon name="search" />
             <input
               placeholder="Search apps and tools"
@@ -39,6 +24,17 @@ function Masthead() {
               aria-label="Search apps and tools"
             />
             <button className="clear" hidden aria-label="Clear search"><Icon name="close" /></button>
+          </div>
+          <div className="tools">
+            <button className="saved" aria-label="Saved subscriptions">
+              <Icon name="heart" />
+              <span>Saved</span>
+            </button>
+            <button className="bag" aria-label="Bag">
+              <Icon name="tote" />
+              <span>Bag</span>
+              <b data-bag-count hidden />
+            </button>
           </div>
         </div>
       </header>
