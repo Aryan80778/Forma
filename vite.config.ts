@@ -4,6 +4,13 @@ import { renderStorefront } from './src/home/Home.tsx'
 import { renderPage } from './src/site/Pages.tsx'
 
 export default defineConfig({
+  server: {
+    // The workspace proxy forwards its own public host, so the dev server has to
+    // trust this sandbox's preview hosts by name. Exact hosts only: anyone can
+    // deploy to *.vercel.run, so a wildcard entry would undo the DNS-rebinding
+    // protection Vite's host check provides.
+    allowedHosts: ['sb-5yagmxd0aaj3.vercel.run', 'workspace-butzlrw3-a8d9e716883e7685.v0.build'],
+  },
   plugins: [
     react(),
     {
