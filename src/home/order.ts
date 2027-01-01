@@ -209,7 +209,7 @@ export function setupOrders(cards:HTMLElement[]) {
       list=undefined
       return false
     }
-    const depth=location.hash.startsWith('#bag/product/')?2:1
+    const depth=!location.hash?0:location.hash.startsWith('#bag/product/')?2:1
     if(!order) {
       if(list) list.draw()
       else list=historyPage([...records.values()].sort((a,b)=>b.created-a.created),ref=>go({ref}),()=>history.go(-1-depth),persistent)
@@ -224,7 +224,7 @@ export function setupOrders(cards:HTMLElement[]) {
   }
   count()
   resume.onclick=()=>go({ref:''})
-  return {confirm,sync}
+  return {confirm,sync,open:()=>go({ref:''})}
 }
 
 function orderPage(order:Order,go:(r:Route)=>void,save:(order:Order)=>void,shop:()=>void){

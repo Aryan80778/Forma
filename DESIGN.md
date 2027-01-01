@@ -1,5 +1,13 @@
 # Forma by Satyam · V17
 
+## Cards ke aas-paas ki site
+
+- Header, categories, hero, bag aur checkout ki top bar, trust panel aur footer gehre plum `--night` par hain. Product list halke background par hai. Headings Bricolage Grotesque mein hain, baaki sab DM Sans mein. Yeh sab `src/site` mein hai, cards ka CSS `home.css` mein alag hai.
+- Hero sirf All mein dikhta hai. Category, search, Saved ya Bag kholne par hat jaata hai taaki results upar rahein.
+- List ke neeche teen hisse hain: Clear before you pay, How it works aur Good to know. Alag page sirf Help aur 404 hain. Naya section tabhi jodo jab woh kharidne mein madad kare.
+- Phone par neeche Shop, Orders aur Help ke tabs hain.
+- Trust panel aur Help mein sirf wahi baatein hain jo flow mein sach hain. Real payments connect hone par “Will I be charged right now?” ka jawab `src/site/Sections.tsx` mein badalna hai. Refund ya support ki policy tabhi likho jab woh tay ho.
+
 ## Cards aur product detail
 
 - Har card ka rang sirf upar ke artwork tak hai. Glass ke kinare aur ceramic tile ke peeche ki lehron se product ki alag pehchaan banti hai. Neeche safed panel par naam, validity, activation aur poori USDT price ek hi jagah milte hain.
