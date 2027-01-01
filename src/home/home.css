@@ -114,25 +114,25 @@ svg {
   background: var(--night);
   box-shadow: inset 0 -1px var(--night-line);
 }
+/* Search and Bag stay within reach on every screen, so the header never scrolls away. */
+:root { scroll-padding-block-start: calc(88px + env(safe-area-inset-top, 0px)); }
 .sky {
+  position: sticky;
+  top: 0;
+  z-index: 4;
   padding-top: env(safe-area-inset-top, 0px);
   background: var(--night);
   color: white;
 }
+.sky.raised { box-shadow: 0 1px 0 var(--night-line), 0 6px 18px #1d113033; }
 .masthead .brand { min-height: 48px; border-radius: 10px; }
-/* Keep the tools in thumb reach without fixing the larger category row. */
-@media (max-width: 575px) and (min-height: 560px) {
-  :root { scroll-padding-block-start: calc(86px + env(safe-area-inset-top, 0px)); }
-  .sky { position: sticky; top: 0; z-index: 4; }
-  .sky.raised { box-shadow: 0 1px 0 var(--night-line), 0 6px 18px #1d113033; }
-}
 .masthead {
   display: grid;
-  grid-template-areas: 'brand actions';
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'brand search actions';
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: .8rem;
-  padding-block: .875rem 1rem;
+  padding-block: .7rem;
 }
 /* The f in the wordmark doubles as the standalone mark. */
 .brand {
@@ -228,6 +228,9 @@ svg {
 .search {
   grid-area: search;
   min-width: 0;
+  min-height: 3rem;
+  padding-inline: 1rem .12rem;
+  gap: .6rem;
   background: var(--paper);
   color: var(--secondary);
   box-shadow: inset 0 0 0 1px var(--line);
@@ -268,44 +271,12 @@ svg {
   height: 1rem;
   stroke-width: 2.2;
 }
+/* Only a phone opens the field from the header button, so both controls wait there. */
+.search .dismiss,
+.tools .find { display: none; }
 .search:focus-within {
   background: white;
   box-shadow: 0 0 0 1.5px var(--accent), 0 3px 10px #2934470a;
-}
-@container frame (width < 36rem) {
-  .masthead { gap: 6px; }
-  .masthead .brand { width: min(100%, 7.9rem, 35cqw); gap: 3px; }
-  .masthead .byline { font-size: clamp(12px, .8125rem, 15px); }
-  .tools { gap: 2px; }
-  .tools > *, .search button {
-    width: 48px;
-    min-height: 48px;
-  }
-  .tools svg, .search button svg { width: 23px; height: 23px; }
-  .tools .bag svg { width: 21px; height: 21px; }
-  .tools .bag {
-    width: clamp(78px, 23cqw, 96px);
-    min-width: 48px;
-    margin-left: 5px;
-    gap: 6px;
-    padding: 0;
-    font-size: clamp(16px, 1rem, 18px);
-  }
-  .tools > *::before { inset: 4px; }
-  .tools .bag::before { inset: 3px 0; }
-  .bag b {
-    font-size: 12px;
-    line-height: 19px;
-    min-width: 19px;
-    padding-inline: 3px;
-    top: -2px;
-    right: -3px;
-  }
-  .search { grid-area: 1 / 1 / 2 / -1; padding-right: 2px; min-height: 48px; }
-  .search > svg,
-  .masthead:not(.searching) .search { display: none; }
-  /* Let the name reserve its row while search is open, keeping the products still. */
-  .masthead.searching :is(.brand, .tools) { visibility: hidden; }
 }
 .topics {
   display: grid;
@@ -314,23 +285,24 @@ svg {
   width: min(var(--max), calc(100% - var(--gutter)));
 }
 .topics button {
-  border-radius: .75rem;
+  border-radius: .7rem;
   position: relative;
   min-width: 0;
+  min-height: 48px;
   flex-direction: column;
-  justify-content: flex-start;
-  font-size: .875rem;
+  justify-content: center;
+  font-size: max(12px, min(.875rem, 3.6vw));
   font-weight: 590;
-  line-height: 1.2;
+  line-height: 1.15;
   letter-spacing: -.017em;
-  padding-block: .1rem .8rem;
-  gap: .16rem;
+  padding-block: .15rem .4rem;
+  gap: .1rem;
   color: var(--haze);
 }
 .topics button img {
-  width: clamp(2.3rem, 10.85vw, 2.95rem);
+  width: 1.45rem;
   height: auto;
-  filter: drop-shadow(0 2px 1.5px #45224814);
+  filter: drop-shadow(0 1px 1px #45224814);
 }
 .topics [aria-current] {
   font-weight: 735;
@@ -800,9 +772,6 @@ footer {
     --gutter: 0.7rem;
     --gap: 0.62rem;
   }
-  .topics button { font-size: .79rem; }
-  .heading h1 { font-size: 1.29rem; }
-  .search input { font-size: .92rem; }
 }
 @container frame (width < 20rem) {
   .masthead { padding-block: 12px; }
@@ -926,31 +895,10 @@ footer {
   .sort::before { display: none; }
   .sort svg { width: 1.125rem; height: 1.125rem; }
 }
-@container frame (20rem <= width < 25rem) {
-  .masthead { padding-block: .82rem .965rem; }
-  .topics button { padding-block: 1px .75rem; }
-  main { padding-block-start: .875rem; }
-  .heading { margin-bottom: .75rem; }
-}
 /* Offset the extra height of wide phone cards without reducing type sizes. */
 @container frame (25rem <= width < 31rem) {
-  .masthead { padding-block: .92rem 1.03rem; }
-  main { padding-block-start: .91rem; }
-  .heading { margin-bottom: .8rem; }
   .grid {
     row-gap: var(--gap);
-  }
-}
-@container frame (min-width:31rem) {
-  .masthead {
-    padding-top: 0.8rem;
-  }
-  .topics {
-    padding-top: .23rem;
-  }
-  .topics button {
-    font-size: 0.92rem;
-    gap: 0.36rem;
   }
 }
 @container frame (min-width:36rem) {
@@ -977,36 +925,16 @@ footer {
     margin-bottom: 0.71rem;
   }
 }
-/* A wider screen has room to keep search directly in view. */
-@container frame (min-width:36rem) {
-  .masthead {
-    grid-template-areas: 'brand search actions';
-    grid-template-columns: 1fr minmax(15.7rem, 42%) 1fr;
-    gap: 1rem;
-    padding-block: 1.25rem;
-  }
-  .tools { justify-self: end; }
-  .tools .find, .search-back { display: none; }
-  .search {
-    padding-inline: 1rem .1rem;
-    gap: .6rem;
-    min-height: 3rem;
-  }
-}
-@container frame (36rem <= width < 48rem) {
-  .masthead .brand { width: 7.2rem; }
-  .masthead {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    column-gap: .95rem;
-    padding-block: 1rem .7rem;
-  }
-  .search input { font-size: .94rem; }
-}
 @container frame (min-width:48rem) {
   .grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-  .masthead { grid-template-columns: minmax(8rem, 1fr) minmax(16rem, 42%) minmax(13.3rem, 1fr); }
+  .masthead {
+    grid-template-columns: minmax(8rem, 1fr) minmax(16rem, 42%) minmax(13.3rem, 1fr);
+    padding-block: .55rem;
+    gap: 1rem;
+  }
+  .tools { justify-self: end; }
   .tools .saved span { display: inline; }
   .tools { gap: .3rem; }
   .tools > *::before { inset: .125rem 0; }
@@ -1028,20 +956,20 @@ footer {
     flex-direction: row;
     justify-content: center;
     align-items: center;
-    padding-block: .25rem .92rem;
-    font-size: 1.02rem;
-    gap: .58rem;
+    padding-block: .1rem .6rem;
+    font-size: .98rem;
+    gap: .5rem;
   }
-  .topics button img { width: 2.58rem; }
+  .topics button img { width: 2.1rem; }
   .marker::before { width: 52%; }
   main {
-    padding-block: 1.78rem 2.67rem;
+    padding-block: 1.2rem 2.67rem;
   }
   h1 {
-    font-size: 2rem;
+    font-size: 1.75rem;
   }
   .heading {
-    margin-bottom: 1.18rem;
+    margin-bottom: 1rem;
   }
   .sort {
     font-size: 1rem;
@@ -1068,20 +996,20 @@ footer {
   }
   .masthead {
     grid-template-columns: 1fr 41% 1fr;
-    padding-block: 1.48rem 1.25rem;
+    padding-block: .75rem .7rem;
   }
-  .masthead .brand { width: 9.05rem; }
+  .masthead .brand { width: 8.4rem; }
   .masthead .byline { font-size: .875rem; }
   .tools > *, .tools .bag { font-size: 1rem; padding-inline: 1.27rem; }
   .tools svg { width: 1.4rem; height: 1.4rem; }
   .tools .bag svg { width: 1.48rem; height: 1.48rem; }
-  .search { min-height: 3.16rem; }
+  .search { min-height: 2.95rem; }
   .topics button {
-    gap: 0.71rem;
-    font-size: 1.03rem;
+    gap: 0.6rem;
+    font-size: 1rem;
   }
   .topics button img {
-    width: 2.8rem;
+    width: 2.3rem;
   }
   .methods div {
     padding: 0 0 0 4.38rem;
@@ -1274,3 +1202,79 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 }
 
 @container frame (min-width:68rem) { .methods { grid-template-columns:repeat(5,minmax(0,1fr)); gap:1.5rem } }
+
+/* Phones with the tab bar: one thin row with the name, search and Saved. Orders
+   and Bag sit in the tabs, so the first product starts near the top of the screen.
+   These rules come last so they win over the width breakpoints above. */
+@media (max-width: 767px) and (min-height: 431px) {
+  :root { scroll-padding-block-start: calc(64px + env(safe-area-inset-top, 0px)); }
+  .masthead {
+    grid-template-areas: 'brand actions';
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: .5rem;
+    padding-block: .3rem;
+  }
+  /* Content pages keep a search form of their own under the header row. */
+  .page-sky .masthead { grid-template-areas: 'brand actions' 'search search'; }
+  .masthead .brand {
+    width: min(5.5rem, 25cqw);
+    min-height: 44px;
+    justify-content: center;
+  }
+  .masthead .byline { display: none; }
+  .masthead .tools { display: flex; justify-self: end; }
+  .masthead .tools > * { width: 44px; min-height: 44px; }
+  .masthead .tools > button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: inherit;
+  }
+  .masthead .tools .bag { display: none; }
+  .masthead .search { min-height: 44px; padding-inline: .7rem .1rem; gap: .35rem; }
+  .masthead .search > svg { width: 1.15rem; height: 1.15rem; }
+  .masthead .search button { width: 44px; min-height: 44px; }
+  .masthead .search .clear::before { width: 1.4rem; height: 1.4rem; }
+  .masthead .search .clear svg { width: .95rem; height: .95rem; }
+  /* With JS the field waits behind the search button and then opens over the
+     header row, so the list below it never moves. */
+  .js .store .search,
+  .js .store .search > svg,
+  .js .store .search .dismiss { display: none; }
+  .js .store .tools .find { display: inline-flex; }
+  .js .store.searching .search {
+    display: flex;
+    grid-area: 1 / 1 / 2 / -1;
+    position: relative;
+    z-index: 1;
+  }
+  .js .store.searching .search .dismiss { display: grid; place-items: center; }
+  .js .store.searching .search .dismiss svg { width: 1.2rem; height: 1.2rem; }
+  .js .store.searching :is(.brand, .tools) { visibility: hidden; }
+  main { padding-block-start: .5rem; }
+  .heading { margin-bottom: .5rem; }
+  .heading h1 { font-size: 1.15rem; }
+}
+
+/* A small copy of the artwork on its way to Bag, and the two numbers that swap
+   while a quantity changes. Nothing here waits on a tap. */
+.bag-flight {
+  position: fixed;
+  z-index: 9;
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--paper);
+  box-shadow: 0 6px 18px #2b165433;
+}
+.bag-flight img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.digits { display: inline-grid; }
+.digits-run { grid-area: 1 / 1; white-space: pre; }

@@ -32,6 +32,13 @@
   padding:.96rem .91rem; cursor:pointer; font-size:1.02rem; font-weight:675; letter-spacing:-.018em;
 }
 .network-list label:has(:checked) { background:#f7f3ff; box-shadow:inset 0 0 0 1.5px #8856d9 }
+.network-list .wallet-method svg {
+  color:var(--accent); background:var(--tint); border-radius:.8rem; padding:.44rem;
+  box-shadow:inset 0 0 0 1px var(--tint-edge);
+}
+.network-list label:has(:disabled) { cursor:default }
+.network-list label:has(:disabled) svg { opacity:.55 }
+.network-list label:has(:disabled) small { color:#8c4a66 }
 .network-list label:has(:focus-visible) { outline:3px solid var(--accent); outline-offset:2px }
 .network-list input[type=radio] {
   appearance:none; border:1.5px solid #898296; border-radius:50%; flex:none; margin-left:auto;
@@ -122,11 +129,22 @@ html.viewing-history { overflow:hidden; overscroll-behavior:none }
   .pay-options { grid-area:1/2 }
   .pay-layout .pay-action { grid-area:2/2; position:static }
 }
+/* The button becomes its own receipt before the order opens. */
+.pay-confirm[data-paid] {
+  background:#0d7a58; box-shadow:inset 0 1px 0 #ffffff3b,0 4px 11px -4px #0d7a5850;
+}
+.pay-confirm[data-paid]::before {
+  content:''; width:.66rem; height:.36rem; border:solid white; border-width:0 0 .17rem .17rem;
+  transform:rotate(-45deg) translate(.06rem,-.08rem);
+}
+.pay-confirm[data-paid]:hover { filter:none }
 @keyframes payment-spin { to { transform:rotate(360deg) } }
 @media (prefers-reduced-motion:no-preference) {
-  .pay-layout,.history-layout,.pay-breakdown[open] .pay-lines { animation:arrive .19s ease-out }
+  .pay-breakdown[open] .pay-lines { animation:arrive .19s ease-out }
   .network-list label { transition:background .15s,box-shadow .15s }
   .pay-confirm[aria-busy=true]::before { animation:payment-spin .72s linear infinite }
+  .pay-confirm[data-paid] { animation:paid-in 200ms cubic-bezier(.2,.78,.22,1) }
+  @keyframes paid-in { from { transform:scale(.96) } }
 }
 @media (hover:hover) and (pointer:fine) {
   .past-order:hover { box-shadow:0 0 0 1.5px #bea1ee }

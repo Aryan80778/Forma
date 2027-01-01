@@ -1,5 +1,5 @@
 import {test,expect,type Page} from '@playwright/test'
-import {audit,phone,serveBuild} from './app'
+import { audit, bagControl, phone, serveBuild } from './app'
 serveBuild()
 test.use({viewport:phone,isMobile:true,hasTouch:true})
 test.setTimeout(120000)
@@ -36,7 +36,7 @@ test('Network, help, Back and repeated Pay keep one receipt. Buy now preserves t
   await expect(page.locator('.past-order')).toHaveCount(1)
   await expect(page.locator('.pay-confirm')).toHaveCount(0)
   await page.locator('.orders-page .shopping-link').tap()
-  await page.locator('.bag').tap()
+  await bagControl(page).tap()
   await expect(page.locator('.bag-items')).toContainText('Figma Pro')
   await page.locator('.bag-next').tap()
   await page.locator('.purchase-next').tap()
@@ -68,12 +68,12 @@ test('Back cancels a confirmation in progress and reload drops the unconfirmed d
 })
 test('My orders shows delayed delivery without reopening order details',async({page})=>{
   await page.goto('/')
-  await page.locator('.bag').tap()
+  await bagControl(page).tap()
   await page.locator('.resume-order').tap()
   await expect(page.locator('.empty-orders')).toContainText('No orders yet')
   await page.locator('.orders-page .shopping-link').tap()
   await page.locator('[data-offer=figma-pro] .add').tap()
-  await page.locator('.bag').tap()
+  await bagControl(page).tap()
   await page.locator('.bag-next').tap()
   await page.locator('.purchase-next').tap()
   await page.locator('.pay-confirm').tap()

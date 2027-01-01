@@ -1,7 +1,10 @@
 import { setupOrders } from './order.ts'
 import { selection, setupBag } from './bag.ts'
 import { setupPurchase } from './purchase.ts'
+import { setupWallet } from './wallet.ts'
 import { searchRank, suggest } from './discovery.ts'
+import { ART_MS, EASE, EASE_MOVE, bump, cascade, fade, pop } from './motion.ts'
+import { push, travelledBack } from './route.ts'
 import './discovery.css'
 import type { ProductDetail } from './selection.ts'
 
@@ -9,6 +12,7 @@ const sheet = document.querySelector<HTMLDialogElement>('#product-sheet')!
 const closeButton = sheet.querySelector<HTMLButtonElement>('.sheet-close')!
 const panel = sheet.querySelector<HTMLElement>('.sheet')!
 const body = sheet.querySelector<HTMLElement>('.sheet-body')!
+const sheetTotal = sheet.querySelector<HTMLElement>('.sheet-total')!
 const stage = sheet.querySelector<HTMLElement>('.stage')!
 const keycap = stage.querySelector<HTMLElement>('.keycap')!
 const catalogTitle = document.title
@@ -82,10 +86,103 @@ watchHeight.observe(body)
 watchHeight.observe(body.querySelector('.product-facts')!)
 watchHeight.observe(body.querySelector('#product-description')!)
 
+const animated = () => matchMedia('(prefers-reduced-motion: no-preference)').matches
+
+// The card's artwork becomes the sheet's artwork. One picture travels between
+// the two rectangles in a top-layer popover, so it can cross the sheet's own
+// edges and never fades, swaps or jumps. A fast close turns it round in mid-air.
+let flight: { ghost: HTMLElement; run: Animation } | undefined
+let held: Animation[] = []
+const corners = (edge: string, rest: string) => `${edge} ${edge} ${rest} ${rest}`
+
+// While the artwork travels home the rest of the sheet fades under it. Those
+// fades are released as soon as the sheet is gone, so nothing is left running.
+function holdFade(el: HTMLElement, ms: number) {
+  if (!animated()) return
+  held.push(el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: 'linear', fill: 'forwards' }))
+}
+function releaseFades() {
+  for (const run of held) run.cancel()
+  held = []
+}
+
+function cardArt(button = current) {
+  const picture = button?.closest('.offer')?.querySelector<HTMLElement>('.picture')
+  const box = picture?.getBoundingClientRect()
+  if (!picture || !box || box.width < 1 || box.bottom < 0 || box.top > innerHeight) return
+  return { box, edge: getComputedStyle(picture).borderTopLeftRadius }
+}
+
+function sheetArt() {
+  const image = keycap.querySelector('img')
+  const edge = image ? getComputedStyle(image).borderTopLeftRadius : '0px'
+  return { box: keycap.getBoundingClientRect(), edge }
+}
+
+function travelArt(from: DOMRect, to: DOMRect, edges: [string, string]) {
+  const carried = flight?.ghost.isConnected ? flight.ghost : undefined
+  const start = carried ? carried.getBoundingClientRect() : from
+  flight?.run.cancel()
+  flight = undefined
+  let ghost = carried
+  if (!ghost) {
+    ghost = document.createElement('div')
+    ghost.className = 'art-flight'
+    ghost.setAttribute('aria-hidden', 'true')
+    ghost.setAttribute('popover', 'manual')
+    for (const image of current!.closest('.offer')!.querySelectorAll<HTMLImageElement>('.picture img')) {
+      const layer = image.cloneNode(false) as HTMLImageElement
+      layer.loading = 'eager'
+      ghost.append(layer)
+    }
+    document.body.append(ghost)
+    if (typeof ghost.showPopover !== 'function') {
+      ghost.remove()
+      return Promise.resolve(false)
+    }
+    ghost.showPopover()
+  }
+  const frame = (box: DOMRect, borderRadius: string) => ({
+    left: `${box.left}px`,
+    top: `${box.top}px`,
+    width: `${box.width}px`,
+    height: `${box.height}px`,
+    borderRadius,
+  })
+  Object.assign(ghost.style, { left: `${to.left}px`, top: `${to.top}px`, width: `${to.width}px`, height: `${to.height}px` })
+  const run = ghost.animate([frame(start, edges[0]), frame(to, edges[1])], { duration: ART_MS, easing: EASE })
+  flight = { ghost, run }
+  return run.finished.then(() => true, () => false)
+}
+
+function keepArt() {
+  flight?.run.cancel()
+  flight?.ghost.remove()
+  flight = undefined
+  keycap.style.removeProperty('visibility')
+}
+
+// The artwork lands in its slot while the surface settles under it and the
+// details assemble behind it. The slot is measured before the surface moves, so
+// the artwork arrives exactly where it rests.
+function arriveArt(source: { box: DOMRect; edge: string }) {
+  const slot = sheetArt()
+  keycap.style.visibility = 'hidden'
+  sheet.classList.add('lifting')
+  cascade(body, 30, 90)
+  fade(sheetTotal, 0, 1, 240)
+  void travelArt(source.box, slot.box, [corners(source.edge, '0px'), corners(slot.edge, slot.edge)]).then(() => {
+    keycap.style.removeProperty('visibility')
+    keepArt()
+  })
+}
+
 function resetMotion() {
   drag = undefined
-  sheet.classList.remove('entering', 'dragging', 'returning', 'leaving')
+  sheet.classList.remove('entering', 'dragging', 'returning', 'leaving', 'lifting')
   sheet.style.removeProperty('--pull')
+  keepArt()
+  releaseFades()
 }
 
 function present(button: HTMLButtonElement) {
@@ -99,8 +196,12 @@ function present(button: HTMLButtonElement) {
     // Compensate only for desktop scrollbars that actually take up space.
     root.style.paddingRight = (innerWidth - root.clientWidth) + 'px'
     root.classList.add('has-product')
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) sheet.classList.add('entering')
+    const source = cardArt(button)
+    const moving = !!source && animated()
+    if (!moving) sheet.classList.add('entering')
     sheet.showModal()
+    if (moving) arriveArt(source!)
+    else cascade(body, 30, 110)
   }
   panel.scrollTop = body.scrollTop = 0
   closeButton.focus({ preventScroll: true })
@@ -139,10 +240,21 @@ function restoreCatalog() {
 
 async function leave() {
   if (!current || sheet.classList.contains('leaving')) return
-  sheet.classList.remove('entering', 'dragging', 'returning')
+  sheet.classList.remove('entering', 'dragging', 'returning', 'lifting')
   sheet.classList.add('leaving')
-  const motion = sheet.getAnimations().find(a => a instanceof CSSAnimation && a.animationName === 'sheet-out')
-  if (motion) await motion.finished.catch(() => {})
+  const home = cardArt()
+  if (home && animated()) {
+    // The artwork returns to its card. The rest of the sheet fades out under it.
+    const slot = sheetArt()
+    keycap.style.visibility = 'hidden'
+    holdFade(body, 200)
+    holdFade(sheetTotal, 200)
+    await travelArt(slot.box, home.box, [corners(slot.edge, slot.edge), corners(home.edge, '0px')])
+    if (sheet.classList.contains('leaving')) restoreCatalog()
+    return
+  }
+  const exiting = sheet.getAnimations().find(a => a instanceof CSSAnimation && a.animationName === 'sheet-out')
+  if (exiting) await exiting.finished.catch(() => {})
   if (sheet.classList.contains('leaving')) restoreCatalog()
 }
 
@@ -150,12 +262,14 @@ async function leave() {
 // Opening a shared link creates a local catalog entry beneath it exactly once.
 function openRoute(hash: string) {
   remember()
-  history.pushState({ forma: hash }, '', hash)
+  push({ forma: hash }, hash)
   present(triggers.get(hash.replace('#bag/product/', '#product/'))!)
 }
 
 function syncRoute(event?:Event) {
-  if (orders.sync() || purchase.sync()) return
+  // The wallet is checked first: it can be opened on top of an orders entry,
+  // and its own entry has to win while it is open.
+  if (wallet.sync() || orders.sync() || purchase.sync()) return
   const button = triggers.get(location.hash.replace('#bag/product/', '#product/'))
   if (button) {
     basket.sync(location.hash)
@@ -191,7 +305,10 @@ for (const card of cards) {
   triggers.set(hash, button)
   button.addEventListener('click', () => openRoute(hash))
 }
-window.addEventListener('popstate', syncRoute)
+window.addEventListener('popstate', event => {
+  travelledBack(event)
+  syncRoute(event)
+})
 window.addEventListener('hashchange', syncRoute)
 closeButton.addEventListener('click', dismiss)
 sheet.addEventListener('cancel', (event) => {
@@ -223,7 +340,7 @@ stage.addEventListener('pointermove', (event) => {
   if (!drag || event.pointerId !== drag.id) return
   drag.offset = Math.max(0, event.clientY - drag.y)
   if (!drag.offset && !sheet.classList.contains('dragging')) return
-  sheet.classList.remove('entering', 'returning')
+  sheet.classList.remove('entering', 'returning', 'lifting')
   sheet.classList.add('dragging')
   sheet.style.setProperty('--pull', drag.offset + 'px')
 })
@@ -244,7 +361,9 @@ function release(event: PointerEvent) {
 }
 // Completing a short pull must never restart the entrance animation.
 sheet.addEventListener('animationend', (event) => {
-  if (event.animationName === 'sheet-in') sheet.classList.remove('entering')
+  if (event.animationName === 'sheet-in' || event.animationName === 'sheet-lift') {
+    sheet.classList.remove('entering', 'lifting')
+  }
 })
 sheet.addEventListener('transitionend', (event) => {
   if (event.target === sheet) sheet.classList.remove('returning')
@@ -260,13 +379,35 @@ const saved = savedState.items
 const bag = bagState.items
 const savedButton = document.querySelector<HTMLButtonElement>('.saved')!
 const bagButton = document.querySelector<HTMLButtonElement>('.bag')!
+const tabShop = document.querySelector<HTMLAnchorElement>('.tabs [data-show=all]')!
+const tabBag = document.querySelector<HTMLAnchorElement>('.tabs .tab-bag')!
 const header = document.querySelector<HTMLElement>('.sky')!
 const home = header.querySelector<HTMLButtonElement>('.brand')!
-const masthead = document.querySelector<HTMLElement>('.masthead')!
-const find = document.querySelector<HTMLButtonElement>('.find')!
-const back = document.querySelector<HTMLButtonElement>('.search-back')!
 const search = document.querySelector<HTMLInputElement>('.search input')!
 const clear = document.querySelector<HTMLButtonElement>('.search .clear')!
+const closeField = document.querySelector<HTMLButtonElement>('.search .dismiss')!
+const masthead = document.querySelector<HTMLElement>('.masthead')!
+const find = document.querySelector<HTMLButtonElement>('.tools .find')!
+let searchOpen = false
+// A phone hides the field until the header button opens it over the header row,
+// so the list below never moves. A query keeps it open, because the filter in
+// force has to stay visible.
+function syncSearch() {
+  const open = searchOpen || !!search.value.trim()
+  masthead.classList.toggle('searching', open)
+  find.setAttribute('aria-expanded', String(open))
+}
+function openSearch() {
+  searchOpen = true
+  syncSearch()
+  search.focus({ preventScroll: true })
+}
+// Leaving the field closes it, unless a query is still filtering the list.
+function settleSearch() {
+  if (search.value.trim()) return
+  searchOpen = false
+  syncSearch()
+}
 const marker = document.querySelector<HTMLElement>('.marker')!
 const sort = document.querySelector<HTMLButtonElement>('.sort')!
 const ordering = document.querySelector<HTMLElement>('.ordering')!
@@ -364,6 +505,81 @@ function matchesSearch(card:HTMLElement, query:string, savedView:boolean) {
   return (savedView || !inactive.has(card)) && Number.isFinite(searchRank(card,query))
 }
 
+// The count follows the artwork: while a copy is on its way to Bag the number
+// stays as it was, and it changes when that copy lands. State never waits for it.
+let airborne = 0
+function paintBadge() {
+  const units = bagState.count()
+  for (const badge of document.querySelectorAll<HTMLElement>('[data-bag-count]')) {
+    const next = String(units)
+    const grew = units > 0 && (badge.hidden || units > Number(badge.textContent))
+    if (badge.textContent !== next) {
+      badge.textContent = next
+      if (grew) bump(badge)
+    }
+    badge.hidden = !units
+  }
+}
+function settle() {
+  if (!airborne) return
+  airborne = 0
+  paintBadge()
+}
+
+function bagTarget() {
+  for (const control of document.querySelectorAll<HTMLElement>('.bag, .tab-bag')) {
+    const box = control.getBoundingClientRect()
+    if (box.width && box.top < innerHeight && box.bottom > 0) return control
+  }
+  return null
+}
+
+// A small copy of the artwork travels to Bag. It can never hold a tap back.
+function liftArtwork(card: HTMLElement) {
+  const target = bagTarget()
+  const picture = card.querySelector<HTMLElement>('.picture')
+  if (!target || !picture || !animated()) return false
+  const from = picture.getBoundingClientRect()
+  const to = target.getBoundingClientRect()
+  const ghost = document.createElement('span')
+  ghost.className = 'bag-flight'
+  ghost.setAttribute('aria-hidden', 'true')
+  for (const image of picture.querySelectorAll('img')) ghost.append(image.cloneNode(false))
+  document.body.append(ghost)
+  const side = 44
+  ghost.style.left = `${to.left + to.width / 2 - side / 2}px`
+  ghost.style.top = `${to.top + to.height / 2 - side / 2}px`
+  const size = Math.min(from.width, from.height) / side
+  const dx = from.left + from.width / 2 - (to.left + to.width / 2)
+  const dy = from.top + from.height / 2 - (to.top + to.height / 2)
+  // One continuous arc: it leaves the card, bends towards Bag and shrinks as it
+  // goes. Sampling the curve keeps the path smooth at every point.
+  const frames = Array.from({ length: 17 }, (_, step) => {
+    const t = step / 16
+    const rest = 1 - t
+    return {
+      transform: `translate(${rest * rest * dx + 2 * rest * t * dx * .2}px, ${rest * rest * dy + 2 * rest * t * dy * .96}px) scale(${1 + (size - 1) * Math.pow(rest, 1.5)})`,
+      opacity: t > .86 ? Math.max(0, 1 - (t - .86) / .14) : 1,
+    }
+  })
+  let landed = false
+  const land = () => {
+    if (landed) return
+    landed = true
+    ghost.remove()
+    if (airborne > 0 && --airborne === 0) paintBadge()
+    pop(target.querySelector<HTMLElement>('svg'))
+  }
+  const run = ghost.animate(frames, { duration: 460, easing: EASE_MOVE })
+  run.finished.then(land, land)
+  window.setTimeout(land, 900)
+  // The card answers the tap too, so the copy reads as leaving from under the finger.
+  for (const image of picture.querySelectorAll('img')) {
+    image.animate([{ transform: 'none' }, { transform: 'scale(1.03)', offset: .28 }, { transform: 'none' }], { duration: 320, easing: 'ease-out' })
+  }
+  return true
+}
+
 function refresh() {
   const query = search.value.trim()
   clear.hidden = !search.value
@@ -398,25 +614,20 @@ function refresh() {
   marker.hidden = !!list
   savedButton.setAttribute('aria-pressed', String(list === saved))
   bagButton.removeAttribute('aria-pressed')
-  const badge = bagButton.querySelector('b')!
   const units = bagState.count()
-  badge.hidden = !units
-  if (badge.textContent !== String(units)) {
-    badge.textContent = String(units)
-    if (bag.size && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
-      badge.animate(
-        { transform: ['scale(.85)', 'scale(1.1)', 'scale(1)'] },
-        { duration: 210, easing: 'ease-out' },
-      )
-    }
-  }
-  bagButton.setAttribute('aria-label', 'Bag, ' + units + (units === 1 ? ' item' : ' items'))
+  const bagName = 'Bag, ' + units + (units === 1 ? ' item' : ' items')
+  bagButton.setAttribute('aria-label', bagName)
+  tabBag.setAttribute('aria-label', bagName)
+  if (!airborne) paintBadge()
+  tabShop.removeAttribute('aria-current')
+  if (!list) tabShop.setAttribute('aria-current', 'page')
   title.textContent = query ? 'Results' : topic === 'All' ? 'Subscriptions' : topic
   resultCount.hidden = !query && !list
   resultCount.textContent = String(count)
   resultCount.setAttribute('aria-label',count + (count===1 ? ' subscription' : ' subscriptions'))
   search.placeholder = topic === 'All' ? 'Search apps and tools' : 'Search in ' + topic
   search.setAttribute('aria-label', search.placeholder)
+  syncSearch()
   empty.hidden = !!count
   if (!count) showEmpty(query)
   else announcement.textContent = count + (count === 1 ? ' subscription' : ' subscriptions') +
@@ -426,45 +637,63 @@ function refresh() {
   hero.hidden = topic !== 'All' || !!query
 }
 
-function select(value: string, position = 0, query = '') {
+// A new list assembles instead of appearing: every visible card rises a little.
+// The delay stops growing, so late cards never wait for the early ones.
+function assembleList() {
+  if (!animated()) return
+  let index = 0
+  for (const card of grid.querySelectorAll<HTMLElement>('.offer')) {
+    if (card.hidden) continue
+    card.animate(
+      [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }],
+      { duration: 260, delay: 40 + Math.min(index++, 9) * 18, easing: EASE, fill: 'backwards' },
+    )
+  }
+}
+
+function select(value: string, position = 0, query = '', assemble = false) {
   topic = value
   search.value = query
-  masthead.classList.toggle('searching', !!query)
-  find.setAttribute('aria-expanded', String(!!query))
+  searchOpen = false
   refresh()
   window.scrollTo(0, position)
+  if (assemble) assembleList()
 }
 
 // Only opening a layer adds a history entry. Typing and choosing a sort never do.
-type View = {topic:string; scroll:number; query:string; sort:number; searching:boolean; layer:string}
+type View = {topic:string; scroll:number; query:string; sort:number; layer:string}
 function snapshot(layer = history.state?.list?.layer || 'catalog'): View {
-  return {topic, query:search.value, scroll:scrollY, sort:sortIndex,
-    searching:masthead.classList.contains('searching'), layer}
+  return {topic, query:search.value, scroll:scrollY, sort:sortIndex, layer}
 }
 function remember() {
-  if (!location.hash) history.replaceState({list:snapshot()}, '', location.href)
+  if (!location.hash) {
+    // A wallet screen sitting over the list keeps its own entry, so a reload
+    // returns to the same place instead of dropping it.
+    const { wallet } = history.state ?? {}
+    history.replaceState(wallet ? { list: snapshot(), wallet } : { list: snapshot() }, '', location.href)
+  }
 }
 function pushView(layer:string) {
   remember()
-  history.pushState({list:snapshot(layer)}, '', location.href)
+  push({list:snapshot(layer)}, location.href)
 }
 let pendingSort: number | undefined
 function restoreList() {
   const view = history.state?.list as View | undefined
   if (!view) return
   const wasSorting = !options.hidden
-  const wasSearching = masthead.classList.contains('searching')
   const wasSaved = topic === 'Saved'
   hideOptions()
   setOrder(pendingSort ?? view.sort)
   const sorted = pendingSort !== undefined
   pendingSort = undefined
   select(view.topic, view.scroll, view.query)
-  if (sorted) window.scrollTo(0, listTop())
-  if (view.searching) expandSearch()
+  if (sorted) {
+    window.scrollTo(0, listTop())
+    assembleList()
+  }
   if (view.layer === 'sort') showOptions()
   else if (wasSorting) sort.focus({preventScroll:true})
-  else if (wasSearching && !view.searching && find.offsetWidth) find.focus({preventScroll:true})
   else if (wasSaved) savedButton.focus({preventScroll:true})
   remember()
 }
@@ -475,7 +704,7 @@ function openList(next: 'Saved') {
   }
   pushView('saved')
   setOrder(0)
-  select(next)
+  select(next, 0, '', true)
   remember()
 }
 function updateEdge() {
@@ -495,21 +724,25 @@ function focusAfterRemoval(card: HTMLElement) {
 }
 
 const orders = setupOrders(cards)
-const purchase = setupPurchase(bagState, (lines,network,ref,direct)=>{
+const wallet = setupWallet()
+const purchase = setupPurchase(bagState, (lines,method,ref,direct)=>{
   if(!direct) basket.complete(lines.map(l=>l.card))
-  orders.confirm(lines,network,ref)
-})
+  orders.confirm(lines,method,ref)
+}, wallet)
 const basket = setupBag(bagState, refresh,
   card => openRoute('#bag/product/' + card.dataset.offer), () => purchase.start())
 let lastAdded: HTMLElement | undefined
 let addedAt = 0
-function add(card: HTMLElement) {
+function add(card: HTMLElement, fly = true) {
   lastAdded = card
   addedAt = performance.now()
   if (card.dataset.unavailable) return
   bag.add(card)
   bagState.save()
+  if (fly && liftArtwork(card)) airborne += 1
+  else settle()
   refresh()
+  pop(card.querySelector<HTMLElement>('.add'))
   announcement.textContent = nameOf(card) + ' added to bag'
 }
 for (const card of cards) {
@@ -536,29 +769,45 @@ sheet.querySelector('.sheet-buy')!.addEventListener('click', () => {
   if (current) purchase.start(current.closest<HTMLElement>('.offer')!)
 })
 sheetAdd.addEventListener('click', () => {
-  const card = current!.closest<HTMLElement>('.offer')!
+  if (!current || !sheet.open) return
+  const card = current.closest<HTMLElement>('.offer')!
   if (!bag.has(card)) {
-    add(card)
+    // The sheet covers the bag, so it confirms in place and the count changes now.
+    add(card, false)
     syncBagLabel()
     return
   }
   visitBagOnClose = !basket.active
   dismiss()
 })
-for (const btn of categories) btn.addEventListener('click', () => select(btn.dataset.topic!))
-home.addEventListener('click', () => select('All'))
+for (const btn of categories) btn.addEventListener('click', () => select(btn.dataset.topic!, 0, '', true))
+home.addEventListener('click', () => select('All', 0, '', true))
 savedButton.addEventListener('click', () => openList('Saved'))
-bagButton.addEventListener('click', () => { remember(); basket.navigate('#bag') })
-
+bagButton.addEventListener('click', () => {
+  settle()
+  remember()
+  if (sheet.open) restoreCatalog()
+  basket.navigate('#bag')
+})
 
 // Links to a view work in place here. From other pages they arrive as ?show= or ?q=.
+// A view opened this way must never sit under an open product sheet.
 function visit(view: string) {
+  if (sheet.open) restoreCatalog()
   if (view === 'orders') {
     remember()
     return orders.open()
   }
+  if (view === 'wallet') {
+    remember()
+    return wallet.open()
+  }
   if (view === 'bag') return bagButton.click()
-  if (view === 'search') return find.offsetWidth ? find.click() : search.focus()
+  if (view === 'search') {
+    window.scrollTo(0, 0)
+    openSearch()
+    return
+  }
   if (view === 'saved') {
     if (topic === 'Saved') window.scrollTo(0, 0)
     else openList('Saved')
@@ -577,27 +826,7 @@ for (const link of document.querySelectorAll<HTMLAnchorElement>('a[data-show]'))
   })
 }
 
-// Keep a mobile query visible across product visits and orientation changes.
-function expandSearch() {
-  masthead.classList.add('searching')
-  find.setAttribute('aria-expanded', 'true')
-}
-function closeSearch() {
-  search.blur()
-  if (history.state?.list?.layer === 'search') return history.back()
-  select(topic)
-  if (find.offsetWidth) find.focus({ preventScroll: true })
-  else search.blur()
-}
-find.addEventListener('click', () => {
-  if (history.state?.list?.layer !== 'search') pushView('search')
-  window.scrollTo(0, 0)
-  expandSearch()
-  remember()
-  search.focus({ preventScroll: true })
-})
-back.addEventListener('click', closeSearch)
-search.addEventListener('focus', expandSearch)
+// The field is always in view, so a query stays as it is across product visits.
 search.addEventListener('input', () => {
   refresh()
   if (scrollY) window.scrollTo(0, 0)
@@ -605,16 +834,22 @@ search.addEventListener('input', () => {
 })
 search.addEventListener('keydown', event => {
   if (event.isComposing) return
-  if (event.key === 'Escape') {
+  if (event.key === 'Escape' || event.key === 'Enter') {
     event.preventDefault()
-    closeSearch()
-  }
-  if (event.key === 'Enter') {
-    if (search.value.trim()) search.blur()
-    else closeSearch()
+    search.blur()
   }
 })
 clear.addEventListener('click', clearQuery)
+search.addEventListener('blur', settleSearch)
+find.addEventListener('click', openSearch)
+// The back control leaves search, so the header returns with an empty field.
+closeField.addEventListener('click', () => {
+  search.value = ''
+  searchOpen = false
+  refresh()
+  remember()
+  find.focus({ preventScroll: true })
+})
 
 // The sort choices are ordinary buttons, with visible current state and
 // optional arrow-key navigation. Never reorder products just by opening it.

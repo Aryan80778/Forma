@@ -1,7 +1,9 @@
 import {fromTemplate,product,text} from './bag.ts'
-import {networks,type Network} from './payment.ts'
+import {WALLET,methodLabel,networks,type Method} from './payment.ts'
 import {art,productLine,money,node,total,type Line} from './purchase.ts'
 import {deliveryDetails} from './orderAccess.ts'
+import {slide} from './motion.ts'
+import {arrived,push} from './route.ts'
 import type {Delivery} from './offers.ts'
 import './order.css'
 
@@ -23,7 +25,7 @@ const action:Record<Delivery,string>={
   'Team invite':'View invitation',
 }
 type Status=keyof typeof states
-type Order={ref:string; network:Network; lines:Line[]; created:number; updated:number; status:Status}
+type Order={ref:string; network:Method; lines:Line[]; created:number; updated:number; status:Status}
 type Panel=number|'help'
 type Route={ref:string; panel?:Panel}
 const readyInstructions: Record<Delivery,string> = {
@@ -34,6 +36,8 @@ const readyInstructions: Record<Delivery,string> = {
   'Email & password':'View the login details for your new account.',
 }
 const storage='forma.v17.orders'
+// The confirmation animation belongs to the moment an order is first confirmed.
+const celebrated=new Set<string>()
 const delayMs=45000
 const preparing=(order:Order)=>order.status==='preparing'||order.status==='partial'
 const instant=(l:Line)=>l.item.timing==='Instant'
@@ -49,7 +53,7 @@ function ready(order:Order,i:number) {
 // Only references and public offer data are persisted. No access details or payment data.
 function readOrder(saved:any,cards:HTMLElement[]):Order|undefined {
   if (!saved || !/^FM-[A-Z0-9]{8}$/.test(saved.ref) || !Object.hasOwn(states,saved.status)
-    || !Object.hasOwn(networks,saved.network) || !Number.isSafeInteger(saved.created)
+    || (saved.network!==WALLET && !Object.hasOwn(networks,saved.network)) || !Number.isSafeInteger(saved.created)
     || !Number.isSafeInteger(saved.updated) || saved.created<0 || saved.created>saved.updated
     || !Number.isFinite(new Date(saved.updated).valueOf()) || !Array.isArray(saved.items)
     || !saved.items.length || saved.items.length>cards.length) return
@@ -138,6 +142,7 @@ function historyPage(orders:Order[],open:(ref:string)=>void,shop:()=>void,persis
   document.title='My orders · Forma by Satyam'
   document.documentElement.classList.add('viewing-history')
   dialog.showModal()
+  slide(get('.history-layout'), !arrived())
   return {draw,pause:()=>window.clearTimeout(refresh),close(){
     window.clearTimeout(refresh)
     dialog.close()
@@ -181,10 +186,10 @@ export function setupOrders(cards:HTMLElement[]) {
     if(!view) list?.draw()
   }
   function go(route:Route) {
-    history.pushState({...history.state,orders:route},'',location.href)
+    push({...history.state,orders:route},location.href)
     sync()
   }
-  function confirm(lines:Line[],network:Network,ref:string) {
+  function confirm(lines:Line[],network:Method,ref:string) {
     const created=Date.now()
     if(!records.has(ref)) remember({ref,network,lines:lines.map(l=>({...l})),status:initial(lines),created,updated:created})
     const {purchase,...base}=history.state
@@ -267,6 +272,7 @@ function orderPage(order:Order,go:(r:Route)=>void,save:(order:Order)=>void,shop:
   // In the frontend fixture, delayed items also become available without a refresh.
   let timer:number|undefined
   function draw(announce=false){
+    if(announce) dialog.removeAttribute('data-celebrate')
     window.clearTimeout(timer)
     if(preparing(order)) {
       const delay=Math.max(0,Math.min(delayMs,order.updated+delayMs-Date.now()))
@@ -422,7 +428,7 @@ function orderPage(order:Order,go:(r:Route)=>void,save:(order:Order)=>void,shop:
     }
   }
   get('.order-date').textContent=dateLabel(order.created)
-  get('.receipt-network').textContent='USDT · '+order.network
+  get('.receipt-network').textContent=methodLabel(order.network)
   get('.orders-link').onclick=back
   get('.shopping-link').onclick=shop
   get('.bag-back').setAttribute('aria-label','Back to my orders')
@@ -434,10 +440,19 @@ function orderPage(order:Order,go:(r:Route)=>void,save:(order:Order)=>void,shop:
   document.body.append(dialog)
   document.documentElement.classList.add('viewing-order')
   dialog.showModal()
+  // The one celebration on the site. It plays when an order is first confirmed
+  // and never again for that order, so a re-entry from history stays still.
+  let party:number|undefined
+  if (!celebrated.has(order.ref) && ['preparing','partial','ready'].includes(order.status)) {
+    celebrated.add(order.ref)
+    dialog.setAttribute('data-celebrate','')
+    party=window.setTimeout(()=>dialog.removeAttribute('data-celebrate'),1600)
+  } else slide(get('.order-layout'), !arrived())
   return {render,close(){
     cancelCheck()
     window.clearTimeout(timer)
     window.clearTimeout(restore)
+    window.clearTimeout(party)
     dismiss()
     dialog.close()
     dialog.remove()

@@ -1,4 +1,6 @@
 import type { ProductDetail } from './selection.ts'
+import { roll, slide } from './motion.ts'
+import { arrived, push } from './route.ts'
 import './bag.css'
 
 // Accept v17 ID lists as well as [id, quantity] pairs. Never persist checkout data.
@@ -107,7 +109,14 @@ export function setupBag(
     get<HTMLButtonElement>('.bag-next').disabled = blocked
     get('.subtotal p').textContent = blocked ? 'Available items' : 'Bag total'
     bagTotal = (cents / 100).toFixed(2) + ' USDT'
-    get('.subtotal strong').replaceChildren((cents / 100).toFixed(2) + ' ', text('small','USDT'))
+    const total = get('.subtotal strong')
+    let value = total.querySelector<HTMLElement>('.money')
+    if (!value) {
+      value = text('span', '')
+      value.className = 'money'
+      total.replaceChildren(value, ' ', text('small', 'USDT'))
+    }
+    roll(value, (cents / 100).toFixed(2))
     get('#bag-title span').textContent = String(count())
     get('#bag-title span').hidden = !items.size
     get('.bag-empty').hidden = !!items.size
@@ -127,13 +136,13 @@ export function setupBag(
     }
     row.querySelector('.line-name')!.textContent = item.name
     const bottom = row.querySelector<HTMLElement>('.line-bottom')!
-    const price = row.querySelector('.line-price b')!
+    const price = row.querySelector<HTMLElement>('.line-price b')!
     const validity = row.querySelector('.line-terms')!
     row.toggleAttribute('data-unavailable', !item.limit)
     row.querySelector('.line-access')!.textContent = item.status ?? (item.delivery + ' · ' + item.timing)
     function update(n: number) {
       validity.textContent = n === 1 ? item.validity : item.validity + ' · ' + item.amount + ' USDT each'
-      price.textContent = amount(item, n)
+      roll(price, amount(item, n))
     }
     update(quantity(card))
     if (item.limit > 1) {
@@ -195,6 +204,7 @@ export function setupBag(
     }
     renderSummary()
     window.scrollTo(0, 0)
+    slide(view.querySelector<HTMLElement>('.bag-layout'), !arrived())
     heading.focus({preventScroll:true})
   }
 
@@ -256,7 +266,7 @@ export function setupBag(
   }
   function navigate(hash: string, replace = false) {
     if (replace) history.replaceState({ forma: hash }, '', hash)
-    else history.pushState({ forma: hash }, '', hash)
+    else push({ forma: hash }, hash)
     sync(hash)
   }
   for (const q of ['.bag-back','.bag-more','.browse-again']) get(q).addEventListener('click',back)

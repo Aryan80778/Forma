@@ -129,7 +129,25 @@
   .resume-order:hover,.view-delivery:hover { background:#e9dfff }
 }
 @media (prefers-reduced-motion:no-preference) {
-  .order-layout,.order-panel[open],.order-summary[open] dl { animation:arrive .18s ease-out }
+  .order-panel[open],.order-summary[open] dl { animation:arrive .18s ease-out }
   .order-panel button:active { transform:scale(.98) }
   .order-summary summary svg:last-child { transition:transform .18s }
+  /* The one celebration on the site plays here, once per order: the pocket hands
+     the order over, its tick is drawn, one ring leaves it, and the items rise in. */
+  .order-page[data-celebrate] .order-hero { animation:order-arrive 520ms cubic-bezier(.2,.78,.22,1) both }
+  .order-page[data-celebrate] .delivery-art { animation:order-hand 640ms cubic-bezier(.2,.9,.3,1.1) both }
+  .order-page[data-celebrate] .confirmed { animation:order-rise 320ms 140ms cubic-bezier(.2,.78,.22,1) both }
+  .order-page[data-celebrate] .confirmed svg {
+    animation:order-tick 380ms 300ms ease-out both,order-ring 640ms 340ms ease-out both;
+  }
+  .order-page[data-celebrate] .status-bottom { animation:order-rise 300ms 480ms cubic-bezier(.2,.78,.22,1) both }
+  .order-page[data-celebrate] .delivery-line { animation:order-rise 280ms cubic-bezier(.2,.78,.22,1) both }
+  .order-page[data-celebrate] .delivery-line:nth-child(2) { animation-delay:110ms }
+  .order-page[data-celebrate] .delivery-line:nth-child(3) { animation-delay:190ms }
+  .order-page[data-celebrate] .delivery-line:nth-child(n+4) { animation-delay:250ms }
+  @keyframes order-arrive { from { opacity:0; transform:translateY(10px) } }
+  @keyframes order-hand { from { opacity:0; transform:translateY(42%) rotate(-7deg) } }
+  @keyframes order-rise { from { opacity:0; transform:translateY(8px) } }
+  @keyframes order-tick { from { clip-path:inset(0 100% 0 0); transform:scale(.7) } }
+  @keyframes order-ring { from { box-shadow:0 0 0 0 #10806059 } to { box-shadow:0 0 0 12px #10806000 } }
 }

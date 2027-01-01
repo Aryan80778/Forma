@@ -43,6 +43,14 @@ const symbols = {
   shield: <path d="M12 2.9 4.6 5.7v5.6c0 4.7 3.1 8 7.4 9.8 4.3-1.8 7.4-5.1 7.4-9.8V5.7ZM8.7 11.9l2.4 2.4 4.3-4.6" />,
   store: <path d="M4.2 10.4V20h15.6v-9.6M3 9.2 5 3.6h14l2 5.6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0ZM9.6 20v-5.2h4.8V20" />,
   next: <path d="M3.5 12h17m-7-7 7 7-7 7" />,
+  // A note folded over the front pocket, with the clasp as one dot.
+  wallet: (
+    <>
+      <path d="M3.5 7.6V6.4A2.4 2.4 0 0 1 5.9 4h10.2a2.4 2.4 0 0 1 2.4 2.4v1.2" />
+      <path d="M3.5 7.6v9.7a2.7 2.7 0 0 0 2.7 2.7h11.6a2.7 2.7 0 0 0 2.7-2.7v-5a2.7 2.7 0 0 0-2.7-2.7H6.2a2.7 2.7 0 0 0-2.7 2.7" />
+      <path d="M16.3 13.6h.01" />
+    </>
+  ),
   close: <path d="m5.5 5.5 13 13m0-13-13 13" />,
 }
 export type IconName = keyof typeof symbols

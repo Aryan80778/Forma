@@ -18,6 +18,17 @@ export const serveBuild = () =>
     })
   })
 export const phone = { width: 390, height: 844 }
+// The header carries Saved and Bag on wide screens. On a phone the header carries
+// search and Saved, and the tab bar carries the rest.
+export const bagControl = (page: Page) => page.locator('.bag:visible, .tab-bag:visible').first()
+export const savedControl = (page: Page) => page.locator('.saved:visible').first()
+// The field is always open on wide screens. On a phone the header button opens it
+// over the header row.
+export const openSearch = async (page: Page) => {
+  const field = page.getByRole('searchbox')
+  if (!(await field.isVisible())) await page.locator('.tools .find').tap()
+  return field
+}
 export const audit = async (page: Page) => {
   const { violations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])

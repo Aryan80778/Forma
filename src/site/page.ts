@@ -9,12 +9,17 @@ function bagCount() {
   }
 }
 
+// The header and the tab bar both carry the same count and the same name.
 function showBag() {
-  const bag = document.querySelector<HTMLElement>('.tools .bag')!
-  const badge = bag.querySelector('b')!
   const count = bagCount()
-  badge.hidden = !count
-  badge.textContent = String(count)
-  bag.setAttribute('aria-label', 'Bag, ' + count + (count === 1 ? ' item' : ' items'))
+  const label = 'Bag, ' + count + (count === 1 ? ' item' : ' items')
+  for (const badge of document.querySelectorAll<HTMLElement>('[data-bag-count]')) {
+    badge.hidden = !count
+    badge.textContent = String(count)
+  }
+  for (const control of document.querySelectorAll<HTMLElement>('.bag, .tab-bag')) {
+    control.setAttribute('aria-label', label)
+  }
 }
+showBag()
 window.addEventListener('pageshow', showBag)

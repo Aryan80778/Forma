@@ -1,5 +1,5 @@
 import {test, expect, type Page} from '@playwright/test'
-import {audit,phone,serveBuild} from './app'
+import { audit, bagControl, phone, serveBuild } from './app'
 serveBuild()
 test.use({viewport:phone,isMobile:true,hasTouch:true,actionTimeout:15000})
 test.setTimeout(120000)
@@ -7,7 +7,7 @@ async function mixed(page:Page){
   await page.goto('/')
   await page.locator('[data-offer=chatgpt-plus] .add').tap()
   await page.locator('[data-offer=figma-pro] .add').tap()
-  await page.locator('.bag').tap()
+  await bagControl(page).tap()
   await page.locator('.bag-next').tap()
   await page.locator('.purchase-next').tap()
   await page.locator('.pay-confirm').tap()
@@ -164,7 +164,7 @@ test('Ready products come first and keep the right instructions when the order i
   for (const id of ['figma-pro','cursor-pro','claude-pro']) {
     await page.locator('[data-offer='+id+'] .add').tap()
   }
-  await page.locator('.bag').tap()
+  await bagControl(page).tap()
   await page.getByRole('button',{name:'Checkout',exact:true}).tap()
   await page.getByRole('button',{name:'Continue to payment',exact:true}).tap()
   await page.locator('.pay-confirm').tap()

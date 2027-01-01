@@ -1,5 +1,5 @@
 import {test, expect, type Page} from '@playwright/test'
-import {serveBuild, addAllOffers, audit, phone} from './app'
+import { addAllOffers, audit, bagControl, phone, serveBuild } from './app'
 serveBuild()
 test.use({viewport:phone, hasTouch:true, isMobile:true, actionTimeout:22000})
 test.setTimeout(150000)
@@ -8,7 +8,7 @@ async function mixed(page:Page) {
   await page.goto('/')
   await page.locator('[data-offer=chatgpt-plus] .add').tap()
   await page.locator('[data-offer=figma-pro] .add').tap()
-  await page.locator('.bag').tap()
+  await bagControl(page).tap()
   await page.locator('.bag-next').tap()
   await expect(page.locator('#purchase-title')).toHaveText('Checkout')
 }
@@ -76,7 +76,7 @@ test('Buy now lets shoppers adjust seats without collecting email or editing the
   await page.goBack()
   await expect(page.locator('.sheet-buy')).toBeFocused()
   await page.locator('.sheet-close').tap()
-  await page.locator('.bag').tap()
+  await bagControl(page).tap()
   await expect(page.locator('.bag-line')).toHaveCount(1)
   await expect(page.locator('.subtotal')).toContainText('19.90 USDT')
 })
@@ -99,13 +99,13 @@ test('Back, Forward, Edit bag and reload restore the correct view and subtotal',
   await expect(page.locator('.bag-next')).toBeVisible()
   await expect.poll(()=>page.evaluate(()=>history.state?.purchase)).toBeUndefined()
   await page.goBack()
-  await expect(page.locator('.bag')).toBeVisible()
+  await expect(bagControl(page)).toBeVisible()
 })
 
 test('All five access types use the site order page, including account credentials',async({page})=>{
   await page.goto('/')
   await addAllOffers(page)
-  await page.locator('.bag').tap()
+  await bagControl(page).tap()
   await page.locator('.bag-next').tap()
   const purchase=page.locator('.purchase:has(#purchase-title)')
   await expect(purchase.locator('input')).toHaveCount(0)
@@ -150,4 +150,37 @@ test('Delivery and totals reflow on phones, landscape, desktop and enlarged text
       expect.soft(geometry,width+'px '+scale+'%').toEqual({overflow:false,clipped:[],small:[],overlap:false})
     }
   }
+})
+
+test('Every step keeps its total and main button on screen on a small phone',async({page})=>{
+  await page.setViewportSize({width:351,height:482})
+  await page.goto('/')
+  await page.locator('[data-offer=chatgpt-plus] .add').tap()
+  await page.locator('[data-offer=figma-pro] .add').tap()
+  const onScreen = async (selector:string) => {
+    const box=(await page.locator(selector).first().boundingBox())!
+    expect(box.y,selector).toBeGreaterThanOrEqual(0)
+    expect(box.y+box.height,selector).toBeLessThanOrEqual(482)
+  }
+  await bagControl(page).tap()
+  await expect(page.locator('.subtotal strong')).toContainText('34.80 USDT')
+  await onScreen('.bag-summary')
+  await onScreen('.bag-next')
+  await page.locator('.bag-next').tap()
+  // The one total travels with the action, so both stay in view together.
+  await expect(page.locator('.purchase-summary .purchase-total')).toContainText('34.80 USDT')
+  await onScreen('.purchase-summary .purchase-total')
+  await onScreen('.purchase-next')
+  await page.locator('.purchase-next').tap()
+  await onScreen('.pay-confirm')
+  await onScreen('.payment-total')
+  // Nothing is left under the bar once the screen is scrolled to its end.
+  await page.goBack()
+  const clear = await page.locator('.purchase').evaluate(el => {
+    el.scrollTop = el.scrollHeight
+    const bar = el.querySelector<HTMLElement>('.purchase-summary')!.getBoundingClientRect()
+    const list = el.querySelector<HTMLElement>('.review-list')!.getBoundingClientRect()
+    return list.bottom <= bar.top + 1
+  })
+  expect(clear).toBe(true)
 })
